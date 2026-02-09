@@ -12,7 +12,7 @@ from os import remove
 from datetime import datetime
 from platform import python_version as pyver
 from git import Repo
-from telethon import Button
+from telethon import types, Button
 from telethon.tl.types import InputWebDocument, Message
 from telethon.utils import resolve_bot_file_id
 from telethon.errors import FloodWaitError, MessageDeleteForbiddenError
@@ -345,21 +345,23 @@ async def callback_close(event):
         print(f"Gagal menghapus pesan: {e}") 
 
 
+
 def page_num(index, key):
     rows = udB.get_key("HELP_ROWS") or 5
     cols = udB.get_key("HELP_COLUMNS") or 2
     loaded = HELP.get(key, [])
-    # Jika owner premium, emoji ini bisa berisi ID emoji kustom
     emoji = udB.get_key("EMOJI_IN_HELP") or ""
     
-    # Tombol daftar plugin (Warna default/Primary)
-    List = [
-        Button.inline(
-            f"{emoji} {x} {emoji}", 
-            data=f"uplugin_{key}_{x}|{index}"
+    # Tombol plugin (Daftar fitur) - Warna biru (Primary)
+    List = []
+    for x in sorted(loaded):
+        List.append(
+            types.KeyboardButtonInlineBotCallback(
+                text=f"{emoji} {x} {emoji}",
+                data=f"uplugin_{key}_{x}|{index}".encode(),
+                color="primary" # Membuat daftar plugin jadi biru
+            )
         )
-        for x in sorted(loaded)
-    ]
     
     all_ = split_list(List, cols)
     fl_ = split_list(all_, rows)
@@ -371,33 +373,31 @@ def page_num(index, key):
         index = 0
 
     nav_buttons = []
-    
-    # Tombol Back - Menggunakan warna 'secondary' (abu-abu/biru muda)
     if len(fl_) > 1:
+        # Tombol Back - Abu-abu (Secondary)
         nav_buttons.append(
-            Button.inline(
-                "❮", 
-                data=f"uh_{key}_{index-1}", 
+            types.KeyboardButtonInlineBotCallback(
+                text="❮",
+                data=f"uh_{key}_{index-1}".encode(),
                 color="secondary"
             )
         )
     
-    # Tombol Home - Menggunakan warna 'danger' (merah) atau 'success' (hijau)
-    # Ini akan membuat tombol 🏡 mencolok
+    # Tombol Home - Hijau (Success)
     nav_buttons.append(
-        Button.inline(
-            "🏡", 
-            data="close_help", 
+        types.KeyboardButtonInlineBotCallback(
+            text="🏡 Home",
+            data="close_help".encode(),
             color="success"
         )
     )
     
-    # Tombol Next - Menggunakan warna 'secondary'
     if len(fl_) > 1:
+        # Tombol Next - Abu-abu (Secondary)
         nav_buttons.append(
-            Button.inline(
-                "❯", 
-                data=f"uh_{key}_{index+1}", 
+            types.KeyboardButtonInlineBotCallback(
+                text="❯",
+                data=f"uh_{key}_{index+1}".encode(),
                 color="secondary"
             )
         )
@@ -405,10 +405,17 @@ def page_num(index, key):
     if nav_buttons:
         new_.append(nav_buttons)
     elif not new_:
-        # Jika hanya ada tombol Home saja
-        new_.append([Button.inline("🏡", data="close_help", color="danger")])
+        # Jika kosong sama sekali, tombol tutup jadi Merah (Danger)
+        new_.append([
+            types.KeyboardButtonInlineBotCallback(
+                text="🏡 Close", 
+                data="close_help".encode(), 
+                color="danger"
+            )
+        ])
 
     return new_
+        
 
 
 """
