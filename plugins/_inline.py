@@ -385,7 +385,7 @@ def page_num(index, key):
     
     # 3. Home - Hijau (success)
     nav_buttons.append(
-        create_colored_button("🏡 Home", "close_help", color="success")
+        create_colored_button("Home", "close_help", color="success")
     )
     
     # 4. Next - Abu-abu (secondary)
@@ -397,7 +397,7 @@ def page_num(index, key):
     if nav_buttons:
         new_.append(nav_buttons)
     elif not new_:
-        new_.append([create_colored_button("🏡 Close", "close_help", color="danger")])
+        new_.append([create_colored_button("Close", "close_help", color="danger")])
 
     return new_
     
