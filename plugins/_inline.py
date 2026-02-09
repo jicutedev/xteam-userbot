@@ -349,6 +349,73 @@ def page_num(index, key):
     rows = udB.get_key("HELP_ROWS") or 5
     cols = udB.get_key("HELP_COLUMNS") or 2
     loaded = HELP.get(key, [])
+    # Jika owner premium, emoji ini bisa berisi ID emoji kustom
+    emoji = udB.get_key("EMOJI_IN_HELP") or ""
+    
+    # Tombol daftar plugin (Warna default/Primary)
+    List = [
+        Button.inline(
+            f"{emoji} {x} {emoji}", 
+            data=f"uplugin_{key}_{x}|{index}"
+        )
+        for x in sorted(loaded)
+    ]
+    
+    all_ = split_list(List, cols)
+    fl_ = split_list(all_, rows)
+    
+    try:
+        new_ = fl_[index]
+    except IndexError:
+        new_ = fl_[0] if fl_ else []
+        index = 0
+
+    nav_buttons = []
+    
+    # Tombol Back - Menggunakan warna 'secondary' (abu-abu/biru muda)
+    if len(fl_) > 1:
+        nav_buttons.append(
+            Button.inline(
+                "❮", 
+                data=f"uh_{key}_{index-1}", 
+                color="secondary"
+            )
+        )
+    
+    # Tombol Home - Menggunakan warna 'danger' (merah) atau 'success' (hijau)
+    # Ini akan membuat tombol 🏡 mencolok
+    nav_buttons.append(
+        Button.inline(
+            "🏡", 
+            data="close_help", 
+            color="success"
+        )
+    )
+    
+    # Tombol Next - Menggunakan warna 'secondary'
+    if len(fl_) > 1:
+        nav_buttons.append(
+            Button.inline(
+                "❯", 
+                data=f"uh_{key}_{index+1}", 
+                color="secondary"
+            )
+        )
+
+    if nav_buttons:
+        new_.append(nav_buttons)
+    elif not new_:
+        # Jika hanya ada tombol Home saja
+        new_.append([Button.inline("🏡", data="close_help", color="danger")])
+
+    return new_
+
+
+"""
+def page_num(index, key):
+    rows = udB.get_key("HELP_ROWS") or 5
+    cols = udB.get_key("HELP_COLUMNS") or 2
+    loaded = HELP.get(key, [])
     emoji = udB.get_key("EMOJI_IN_HELP") or ""
     List = [
         Button.inline(f"{emoji} {x} {emoji}", data=f"uplugin_{key}_{x}|{index}")
@@ -385,7 +452,7 @@ def page_num(index, key):
         new_.append([Button.inline("🏡", data="close_help")])
 
     return new_
-
+"""
 
 @callback("closeit")
 async def closet(lol):
