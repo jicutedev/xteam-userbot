@@ -5,6 +5,15 @@
 # PLease read the GNU Affero General Public License in
 # <https://www.github.com/TeamUltroid/Ultroid/blob/main/LICENSE/>.
 
+"""
+✘ Commands Available -
+
+•`sed`
+Command: `s/<search>/<replace>/<flags>`
+Example: `s/hello/hi/g` (reply to message)
+Flags: `g` (all), `i` (ignore uppercase)
+
+"""
 from . import get_help
 
 __doc__ = get_help("help_devtools")
