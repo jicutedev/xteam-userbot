@@ -17,7 +17,7 @@ from os import remove
 from pprint import pprint
 
 from telethon.utils import get_display_name
-
+import re
 from xteam import _ignore_eval
 
 from . import *
@@ -380,3 +380,35 @@ async def _(event):
     else:
         await xx.edit(FINAL_TEXT, parse_mode="html", link_preview=not yamlf)
                 
+
+
+@ultroid_cmd(pattern="s([^\w\s])(.+?)\\1(.+?)\\1([a-z]*)")
+async def sed_usage(e):
+    reply = await e.get_reply_message()
+    if not reply or not reply.text:
+        return await e.eor("Balas ke pesan teks!", time=5)
+
+    match = e.pattern_match
+    pattern = match.group(2)
+    replacement = match.group(3)
+    flags_str = match.group(4)
+
+    count = 0 if "g" in flags_str else 1
+    f = 0
+    if "i" in flags_str:
+        f |= re.IGNORECASE
+    if "m" in flags_str:
+        f |= re.MULTILINE
+    if "s" in flags_str:
+        f |= re.DOTALL
+
+    try:
+        output = re.sub(pattern, replacement, reply.text, count=count, flags=f)
+    except Exception as err:
+        return await e.eor(f"Error: `{err}`", time=5)
+
+    if output == reply.text:
+        return await e.eor("Tidak ada perubahan.", time=5)
+
+    await e.eor(output)
+        
