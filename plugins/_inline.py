@@ -346,22 +346,26 @@ async def callback_close(event):
 
 
 
+
 def page_num(index, key):
     rows = udB.get_key("HELP_ROWS") or 5
     cols = udB.get_key("HELP_COLUMNS") or 2
     loaded = HELP.get(key, [])
     emoji = udB.get_key("EMOJI_IN_HELP") or ""
     
-    # Tombol plugin (Daftar fitur) - Warna biru (Primary)
-    List = []
-    for x in sorted(loaded):
-        List.append(
-            types.KeyboardButtonInlineBotCallback(
-                text=f"{emoji} {x} {emoji}",
-                data=f"uplugin_{key}_{x}|{index}".encode(),
-                color="primary" # Membuat daftar plugin jadi biru
-            )
-        )
+    def create_colored_button(text, data, color=None):
+        # Gunakan KeyboardButtonCallback (Nama class asli Telethon)
+        btn = types.KeyboardButtonCallback(text=text, data=data.encode())
+        if color:
+            # Teknik 'setattr' agar tidak error jika library belum mendukung
+            setattr(btn, 'color', color)
+        return btn
+
+    # 1. Tombol plugin (Daftar fitur) - Warna Biru (primary)
+    List = [
+        create_colored_button(f"{emoji} {x} {emoji}", f"uplugin_{key}_{x}|{index}", color="primary")
+        for x in sorted(loaded)
+    ]
     
     all_ = split_list(List, cols)
     fl_ = split_list(all_, rows)
@@ -373,49 +377,30 @@ def page_num(index, key):
         index = 0
 
     nav_buttons = []
+    # 2. Navigasi Back - Abu-abu (secondary)
     if len(fl_) > 1:
-        # Tombol Back - Abu-abu (Secondary)
         nav_buttons.append(
-            types.KeyboardButtonInlineBotCallback(
-                text="❮",
-                data=f"uh_{key}_{index-1}".encode(),
-                color="secondary"
-            )
+            create_colored_button("❮", f"uh_{key}_{index-1}", color="secondary")
         )
     
-    # Tombol Home - Hijau (Success)
+    # 3. Home - Hijau (success)
     nav_buttons.append(
-        types.KeyboardButtonInlineBotCallback(
-            text="🏡 Home",
-            data="close_help".encode(),
-            color="success"
-        )
+        create_colored_button("🏡 Home", "close_help", color="success")
     )
     
+    # 4. Next - Abu-abu (secondary)
     if len(fl_) > 1:
-        # Tombol Next - Abu-abu (Secondary)
         nav_buttons.append(
-            types.KeyboardButtonInlineBotCallback(
-                text="❯",
-                data=f"uh_{key}_{index+1}".encode(),
-                color="secondary"
-            )
+            create_colored_button("❯", f"uh_{key}_{index+1}", color="secondary")
         )
 
     if nav_buttons:
         new_.append(nav_buttons)
     elif not new_:
-        # Jika kosong sama sekali, tombol tutup jadi Merah (Danger)
-        new_.append([
-            types.KeyboardButtonInlineBotCallback(
-                text="🏡 Close", 
-                data="close_help".encode(), 
-                color="danger"
-            )
-        ])
+        new_.append([create_colored_button("🏡 Close", "close_help", color="danger")])
 
     return new_
-        
+    
 
 
 """
