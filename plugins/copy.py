@@ -30,17 +30,23 @@ async def bulk_fwd(e):
 
     match = re.search(REGEXA, args)
     if not match:
-        return await ghomst.edit("`Format link salah!`")
+        return await eod(ghomst, "`Format link salah!`", time=5)
 
     try:
-        channel_id = int("-100" + match.group(1))
+        raw_id = match.group(1)
+        channel_id = int(f"-100{raw_id}") if not raw_id.startswith("-100") else int(raw_id)
         start_msg_id = int(match.group(2))
     except Exception as ex:
-        return await ghomst.edit(f"`Error: {ex}`")
+        return await eod(ghomst, f"`Gagal memproses ID: {ex}`", time=5)
 
-    success = 0
     try:
-        async for msg in e.client.iter_messages(channel_id, min_id=start_msg_id - 1, reverse=True):
+        try:
+            entity = await e.client.get_entity(channel_id)
+        except Exception:
+            entity = await e.client.get_entity(args.split()[0])
+
+        success = 0
+        async for msg in e.client.iter_messages(entity, min_id=start_msg_id - 1, reverse=True):
             if msg.media:
                 try:
                     filename = getattr(msg.file, 'name', None) or f"file_{msg.id}{msg.file.ext or ''}"
@@ -57,21 +63,21 @@ async def bulk_fwd(e):
                         e.chat_id, 
                         file_buffer, 
                         force_document=not (is_video or is_photo),
-                        caption=None,
+                        caption=msg.text or None,
                         supports_streaming=True if is_video else False
                     )
                     
                     success += 1
-                    await asyncio.sleep(1.5) 
+                    await asyncio.sleep(1.5)
                 except Exception as err:
                     LOGS.error(f"Gagal mengirim {msg.id}: {err}")
             
+        await ghomst.edit(f"**Selesai!** Berhasil mengirim `{success}` media.")
+            
     except Exception as ex:
         LOGS.exception(ex)
-        return await ghomst.edit(f"**Stop Error:** `{ex}`")
-
-    await ghomst.edit(f"**Selesai!** Berhasil mengirim `{success}` media.")
-
+        return await eod(ghomst, f"**Stop Error:** `{ex}`", time=10)
+          
 
 @ultroid_cmd(pattern="Copy(?: |$)((?:.|\n)*)")
 async def single_fwd(e):
