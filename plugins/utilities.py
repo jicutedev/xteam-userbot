@@ -746,7 +746,7 @@ async def get_restriced_msg(event):
 
 
 
-@ultroid_cmd(pattern="copymedia(?: |$)(.*)")
+@ultroid_cmd(pattern="clopymedia(?: |$)(.*)")
 async def get_all_restricted_media(event):
     match = event.pattern_match.group(1).strip().split()
     
