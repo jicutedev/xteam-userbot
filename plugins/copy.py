@@ -1,3 +1,13 @@
+"""
+✘ Commands Available -
+
+• `copymedia <message link>(all media)`
+  Get messages from chats with forward/copy restrictions.
+
+• `Copy <message link>(one media)`
+  Get media from channel/chats with restrictions.
+"""
+
 import asyncio
 import re
 import io
@@ -16,7 +26,7 @@ async def bulk_fwd(e):
         if reply and reply.text:
             args = reply.text
         else:
-            return await eod(ghomst, "Berikan link pesan awal.", time=10)
+            return await eod(ghomst, "Berikan link pesan awal.", time=5)
 
     match = re.search(REGEXA, args)
     if not match:
@@ -73,7 +83,7 @@ async def single_fwd(e):
         if reply and reply.text:
             args = reply.text
         else:
-            return await eod(ghomst, "Berikan link pesan.", time=10)
+            return await eod(ghomst, "Berikan link pesan.", time=5)
 
     match = re.search(REGEXA, args)
     if not match:
