@@ -18,33 +18,57 @@ async def clean_vps(event):
 
     msg = await event.edit("🧹 **Starting VPS Cleanup...**")
     
-    dl_path = "downloads"
-    dl_note = ""
-    if os.path.exists(dl_path):
-        try:
-            shutil.rmtree(dl_path)
-            os.makedirs(dl_path)
-            dl_note = "✅ **Downloads:** Folder cleared\n"
-        except Exception as e:
-            dl_note = f"❌ **Downloads:** Failed to clear ({str(e)})\n"
-    else:
-        dl_note = "ℹ️ **Downloads:** Folder not found\n"
+    # Direct folder paths as requested
+    target_folders = ["downloads", "cache", "pdf"]
+    summary = []
 
+    # 1. Clear contents of specific folders (downloads, cache, pdf)
+    for folder in target_folders:
+        if os.path.exists(folder):
+            try:
+                items_deleted = 0
+                for filename in os.listdir(folder):
+                    file_path = os.path.join(folder, filename)
+                    if os.path.isfile(file_path) or os.path.islink(file_path):
+                        os.unlink(file_path)
+                        items_deleted += 1
+                    elif os.path.isdir(file_path):
+                        shutil.rmtree(file_path)
+                        items_deleted += 1
+                summary.append(f"✅ **`{folder}/`**: {items_deleted} items deleted")
+            except Exception as e:
+                summary.append(f"❌ **`{folder}/`**: Failed ({str(e)})")
+        else:
+            summary.append(f"ℹ️ **`{folder}/`**: Folder not found")
+
+    # 2. Recursive __pycache__ removal
     try:
-        os.system("sync && echo 3 > /proc/sys/vm/drop_caches")
-        os.system("pip cache purge")
-        os.system("apt-get autoclean -y && apt-get autoremove -y")
-        
-        await msg.edit(
-            "✅ **Cleanup Successful!**\n\n"
-            f"{dl_note}"
-            "• **RAM Cache:** Flushed\n"
-            "• **Pip Cache:** Purged\n"
-            "• **System APT:** Autoclean & Autoremove done"
-        )
+        pycache_count = 0
+        for root, dirs, files in os.walk("."):
+            for d in dirs:
+                if d == "__pycache__":
+                    shutil.rmtree(os.path.join(root, d))
+                    pycache_count += 1
+        summary.append(f"✅ **PyCache:** {pycache_count} folders removed")
     except Exception as e:
-        await msg.edit(f"❌ **Cleanup Failed:**\n`{str(e)}` \n\n*Make sure the bot has root/sudo access.*")
+        summary.append(f"❌ **PyCache:** Failed ({str(e)})")
 
+    # 3. System Cleanup (RAM, Pip, & APT)
+    try:
+        os.system("pip cache purge")
+        os.system("sync && echo 3 > /proc/sys/vm/drop_caches")
+        os.system("sudo apt-get autoclean -y && sudo apt-get autoremove -y")
+        summary.append("✅ **System:** RAM, Pip, & APT cleaned")
+    except Exception as e:
+        summary.append("❌ **System:** Root command failed")
+
+    # Final Report
+    await msg.edit(
+        "🧹 **Cleanup Report**\n\n" + 
+        "\n".join(summary) + 
+        "\n\n*Note: Node.js and system binaries remain intact.*"
+        )
+        
 @ultroid_cmd(pattern="sysinfo$")
 async def sys_info(event):
     ram = psutil.virtual_memory()
