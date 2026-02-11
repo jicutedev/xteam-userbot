@@ -353,17 +353,17 @@ def page_num(index, key):
     loaded = HELP.get(key, [])
     emoji = udB.get_key("EMOJI_IN_HELP") or ""
     
-    def create_colored_button(text, data, color=None):
+    def create_colored_button(text, data, style=None):
         # Gunakan KeyboardButtonCallback (Nama class asli Telethon)
         btn = types.KeyboardButtonCallback(text=text, data=data.encode())
-        if color:
+        if style:
             # Teknik 'setattr' agar tidak error jika library belum mendukung
-            setattr(btn, 'color', color)
+            setattr(btn, 'style', style)
         return btn
 
     # 1. Tombol plugin (Daftar fitur) - Warna Biru (primary)
     List = [
-        create_colored_button(f"{emoji} {x} {emoji}", f"uplugin_{key}_{x}|{index}", color="primary")
+        create_colored_button(f"{emoji} {x} {emoji}", f"uplugin_{key}_{x}|{index}", style="primary")
         for x in sorted(loaded)
     ]
     
@@ -380,24 +380,24 @@ def page_num(index, key):
     # 2. Navigasi Back - Abu-abu (secondary)
     if len(fl_) > 1:
         nav_buttons.append(
-            create_colored_button("❮", f"uh_{key}_{index-1}", color="secondary")
+            create_colored_button("❮", f"uh_{key}_{index-1}", style="secondary")
         )
     
     # 3. Home - Hijau (success)
     nav_buttons.append(
-        create_colored_button("Home", "close_help", color="success")
+        create_colored_button("Home", "close_help", style="success")
     )
     
     # 4. Next - Abu-abu (secondary)
     if len(fl_) > 1:
         nav_buttons.append(
-            create_colored_button("❯", f"uh_{key}_{index+1}", color="secondary")
+            create_colored_button("❯", f"uh_{key}_{index+1}", style="secondary")
         )
 
     if nav_buttons:
         new_.append(nav_buttons)
     elif not new_:
-        new_.append([create_colored_button("Close", "close_help", color="danger")])
+        new_.append([create_colored_button("Close", "close_help", style="danger")])
 
     return new_
     
