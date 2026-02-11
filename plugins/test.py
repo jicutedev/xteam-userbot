@@ -5,7 +5,18 @@ from telethon import events, Button
 from xteam import call_py
 from xteam.fns.helper import time_formatter
 from assistant import asst
-from . import OWNER_ID, LOGS, udB, ultroid_cmd, start_time
+from telethon import TelegramClient, events, Button
+from pytgcalls import PyTgCalls
+from xteam.fns.helper import time_formatter
+from . import (
+    OWNER_ID,
+    LOGS,
+    udB,
+    ultroid_cmd,
+    start_time,
+    get_string,
+)
+from xteam._misc._assistant import callback, in_pattern
 
 # --- KONFIGURASI TOMBOL BERWARNA ---
 def get_styled_buttons():
