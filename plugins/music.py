@@ -161,7 +161,6 @@ async def vc_vplay_bot(event):
 
 
 @man_cmd(pattern="play( (.*)|$)")
-@AssistantAdd
 async def vc_play_user(event):
     title = event.pattern_match.group(2)
     replied = await event.get_reply_message()
@@ -194,7 +193,6 @@ async def vc_play_user(event):
         except Exception as e: await status_msg.edit(f"**Error:** `{e}`")
 
 @man_cmd(pattern="vplay( (.*)|$)")
-@AssistantAdd
 async def vc_vplay_user(event):
     title = event.pattern_match.group(2)
     replied = await event.get_reply_message()
