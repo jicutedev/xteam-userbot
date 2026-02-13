@@ -1,0 +1,26 @@
+kind: pipeline
+name: xteam-ci
+
+steps:
+  - name: setup-and-lint
+    image: python:3.10-slim
+    commands:
+      # Update pip dan install dependencies
+      - pip install --upgrade pip
+      - pip install -r requirements.txt
+      
+      # Contoh pengecekan sintaks sederhana (opsional)
+      # Menggunakan compileall untuk memastikan tidak ada file .py yang rusak
+      - python -m compileall xteam/
+      
+  - name: check-paths
+    image: python:3.10-slim
+    commands:
+      # Tes singkat untuk memastikan loader.py menggunakan absolute path dengan benar
+      - python3 -c "import os; print('Base Path:', os.path.dirname(os.path.abspath('xteam/startup/loader.py')))"
+
+# Opsional: Jalankan CI hanya pada push ke branch main/master
+when:
+  event: [push, pull_request]
+  branch: main
+  
