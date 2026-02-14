@@ -199,7 +199,7 @@ async def _(event):
     tmt = tima * 1000
     timef = time_formatter(tmt)
     timeform = timef if not timef == "0s" else f"{tmt:.3f}µs"
-    final_output = "<blockquote>Output:\n{}</blockquote>".format(
+    final_output = "<blockquote>{}</blockquote>".format(
         evaluation
     )
     if len(final_output) > 4096:
