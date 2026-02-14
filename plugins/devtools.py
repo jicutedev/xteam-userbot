@@ -25,6 +25,7 @@ from io import BytesIO, StringIO
 from os import remove
 from pprint import pprint
 import os
+import tempfile
 import subprocess
 from telethon.utils import get_display_name
 import re
@@ -424,6 +425,14 @@ async def sed_usage(e):
         
 
 
+import os
+import subprocess
+import sys
+import traceback
+import tempfile
+from io import StringIO
+from . import ultroid_cmd, get_string
+
 @ultroid_cmd(pattern="ev(?:\s+(.*))?$")
 async def smart_eval_handler(e):
     code = e.pattern_match.group(1)
@@ -469,7 +478,7 @@ async def execute_python(xx, code):
     except Exception:
         sys.stdout = old_stdout
         sys.stderr = old_stderr
-        return await xx.edit(f"**Python Error:**\n```python\n{traceback.format_exc()}\n```")
+        return await xx.edit(f"```python\n{traceback.format_exc()}\n```")
 
     stdout = redirected_output.getvalue()
     stderr = redirected_error.getvalue()
@@ -477,16 +486,16 @@ async def execute_python(xx, code):
     sys.stderr = old_stderr
 
     result = stdout or stderr or "Success"
-    await xx.edit(f"**```python\n{result.strip()}\n```")
+    await xx.edit(f"```python\n{result.strip()}\n```")
 
 async def execute_javascript(xx, code):
-    file_path = os.path.join(downloads, "eval_temp.js")
-    with open(file_path, "w", encoding="utf-8") as f:
-        f.write(code)
-
+    fd, path = tempfile.mkstemp(suffix=".js")
     try:
+        with os.fdopen(fd, 'w') as tmp:
+            tmp.write(code)
+        
         process = subprocess.Popen(
-            f"node {file_path}", shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+            f"node {path}", shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
         )
         stdout, stderr = process.communicate()
         output = stdout or stderr or "Success"
@@ -494,8 +503,8 @@ async def execute_javascript(xx, code):
     except Exception as err:
         await xx.edit(f"**Node.js Error:**\n`{str(err)}`")
     finally:
-        if os.path.exists(file_path):
-            os.remove(file_path)
+        if os.path.exists(path):
+            os.remove(path)
 
 async def execute_bash(xx, code):
     try:
@@ -504,7 +513,7 @@ async def execute_bash(xx, code):
         )
         stdout, stderr = process.communicate()
         output = stdout or stderr or "Success"
-        await xx.edit(f"**```bash\n{output.strip()}\n```")
+        await xx.edit(f"```bash\n{output.strip()}\n```")
     except Exception as err:
         await xx.edit(f"**Bash Error:**\n`{str(err)}`")
         
