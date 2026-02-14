@@ -24,7 +24,8 @@ import traceback
 from io import BytesIO, StringIO
 from os import remove
 from pprint import pprint
-
+import os
+import subprocess
 from telethon.utils import get_display_name
 import re
 from xteam import _ignore_eval
@@ -420,4 +421,90 @@ async def sed_usage(e):
         return await e.eor("Tidak ada perubahan.", time=5)
 
     await e.eor(output)
+        
+
+
+@ultroid_cmd(pattern="ev(?:\s+(.*))?$")
+async def smart_eval_handler(e):
+    code = e.pattern_match.group(1)
+    
+    if not code and e.is_reply:
+        reply = await e.get_reply_message()
+        code = reply.text or ""
+        if reply.file:
+            name = reply.file.name
+            if name.endswith(".js"):
+                return await execute_javascript(e, code)
+            if name.endswith(".sh"):
+                return await execute_bash(e, code)
+
+    if not code:
+        return await e.eor("`Berikan kode!`")
+
+    xx = await e.eor("`Processing...`")
+    
+    bash_triggers = ["$ ", "#!", "sudo ", "apt ", "ls ", "npm ", "pip install"]
+    if any(code.startswith(t) for t in bash_triggers):
+        clean_bash = code.replace("$ ", "", 1).replace("#!/bin/bash", "").strip()
+        return await execute_bash(xx, clean_bash)
+    
+    js_triggers = ["console.log", "const ", "let ", "var ", "require(", "=>"]
+    if any(t in code for t in js_triggers) and "def " not in code:
+        return await execute_javascript(xx, code)
+    
+    return await execute_python(xx, code)
+
+async def execute_python(xx, code):
+    old_stderr = sys.stderr
+    old_stdout = sys.stdout
+    redirected_output = sys.stdout = StringIO()
+    redirected_error = sys.stderr = StringIO()
+    
+    try:
+        exec(
+            f"async def __ex(e): " + 
+            "".join(f"\n {line}" for line in code.split("\n"))
+        )
+        await locals()["__ex"](xx)
+    except Exception:
+        sys.stdout = old_stdout
+        sys.stderr = old_stderr
+        return await xx.edit(f"**Python Error:**\n```python\n{traceback.format_exc()}\n```")
+
+    stdout = redirected_output.getvalue()
+    stderr = redirected_error.getvalue()
+    sys.stdout = old_stdout
+    sys.stderr = old_stderr
+
+    result = stdout or stderr or "Success"
+    await xx.edit(f"**Python Output:**\n```python\n{result.strip()}\n```")
+
+async def execute_javascript(xx, code):
+    file_path = os.path.join(downloads, "eval_temp.js")
+    with open(file_path, "w", encoding="utf-8") as f:
+        f.write(code)
+
+    try:
+        process = subprocess.Popen(
+            f"node {file_path}", shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        )
+        stdout, stderr = process.communicate()
+        output = stdout or stderr or "Success"
+        await xx.edit(f"**JavaScript Output:**\n```javascript\n{output.strip()}\n```")
+    except Exception as err:
+        await xx.edit(f"**Node.js Error:**\n`{str(err)}`")
+    finally:
+        if os.path.exists(file_path):
+            os.remove(file_path)
+
+async def execute_bash(xx, code):
+    try:
+        process = subprocess.Popen(
+            code, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        )
+        stdout, stderr = process.communicate()
+        output = stdout or stderr or "Success"
+        await xx.edit(f"**Terminal Output:**\n```bash\n{output.strip()}\n```")
+    except Exception as err:
+        await xx.edit(f"**Bash Error:**\n`{str(err)}`")
         
