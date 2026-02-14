@@ -141,10 +141,9 @@ async def inline_alive_owner(ult):
                     await builder.document(
                         pic,
                         title="Inline Alive",
-                        description="xteambot",
+                        description="xteam-userbot",
                         parse_mode="html",
-                        buttons=ALIVE_BUTTONS,
-                        text=als
+                      text=als
                     )
                 ]
             return await ult.answer(results)
@@ -153,7 +152,7 @@ async def inline_alive_owner(ult):
             
     result = [
         await builder.article(
-            "Alive", text=als, parse_mode="html", link_preview=False, buttons=ALIVE_BUTTONS
+            "Alive", text=als, parse_mode="html", link_preview=False
         )
     ]
     await ult.answer(result)
