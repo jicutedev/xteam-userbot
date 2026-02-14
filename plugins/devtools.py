@@ -477,7 +477,7 @@ async def execute_python(xx, code):
     sys.stderr = old_stderr
 
     result = stdout or stderr or "Success"
-    await xx.edit(f"**Python Output:**\n```python\n{result.strip()}\n```")
+    await xx.edit(f"**```python\n{result.strip()}\n```")
 
 async def execute_javascript(xx, code):
     file_path = os.path.join(downloads, "eval_temp.js")
@@ -490,7 +490,7 @@ async def execute_javascript(xx, code):
         )
         stdout, stderr = process.communicate()
         output = stdout or stderr or "Success"
-        await xx.edit(f"**JavaScript Output:**\n```javascript\n{output.strip()}\n```")
+        await xx.edit(f"```javascript\n{output.strip()}\n```")
     except Exception as err:
         await xx.edit(f"**Node.js Error:**\n`{str(err)}`")
     finally:
@@ -504,7 +504,7 @@ async def execute_bash(xx, code):
         )
         stdout, stderr = process.communicate()
         output = stdout or stderr or "Success"
-        await xx.edit(f"**Terminal Output:**\n```bash\n{output.strip()}\n```")
+        await xx.edit(f"**```bash\n{output.strip()}\n```")
     except Exception as err:
         await xx.edit(f"**Bash Error:**\n`{str(err)}`")
         
