@@ -13,6 +13,8 @@ from datetime import datetime
 from platform import python_version as pyver
 from git import Repo
 from telethon import types, Button
+from telethon.utils import resolve_inline_message_id
+from telethon.errors import MessageDeleteForbiddenError
 from telethon.tl.types import InputWebDocument, Message
 from telethon.utils import resolve_bot_file_id
 from telethon.errors import FloodWaitError, MessageDeleteForbiddenError
@@ -334,17 +336,23 @@ async def callback_inline_plugins(e):
     await e.edit(buttons=button, link_preview=False)
 
 
+
 @callback(data="close", owner=True)
-async def callback_close(event):
-    waktu_jeda = 1 
-    await asyncio.sleep(waktu_jeda)
-    
+async def close_help_func(event):
+    inline_msg_id = event.inline_message_id
     try:
         await event.delete()
-    except Exception as e:
-        print(f"Gagal menghapus pesan: {e}") 
-
-
+    except TypeError:
+        try:
+            unpacked = resolve_inline_message_id(inline_msg_id)
+            await event.client.delete_messages(None, [unpacked[1]])
+        except MessageDeleteForbiddenError:
+            await event.edit("❌ **Menu telah ditutup.**", buttons=None)
+        except Exception:
+            await event.edit("❌ **Menu ditutup.**", buttons=None)
+    except Exception:
+        await event.edit("❌ **Ditutup.**", buttons=None)
+      
 
 
 def create_colored_button(text, data, style=None, custom_emoji_id=None):
@@ -390,7 +398,7 @@ def page_num(index, key):
         )
     
     nav_buttons.append(
-        create_colored_button("Home", "close_help", style="success")
+        create_colored_button("Home", "close", style="success")
     )
     
     if len(all_pages) > 1:
