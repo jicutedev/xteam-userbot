@@ -347,15 +347,20 @@ async def callback_close(event):
 
 
 
-
 def create_colored_button(text, data, style=None, custom_emoji_id=None):
     callback_data = data.encode() if isinstance(data, str) else data
-    return types.KeyboardButtonCallback(
+    
+    btn = types.KeyboardButtonCallback(
         text=text,
-        data=callback_data,
-        color=style,
-        custom_emoji_id=custom_emoji_id
+        data=callback_data
     )
+    
+    if style:
+        setattr(btn, 'style', style)
+    if custom_emoji_id:
+        setattr(btn, 'icon_custom_emoji_id', custom_emoji_id)
+        
+    return btn
 
 def page_num(index, key):
     rows = udB.get_key("HELP_ROWS") or 5
@@ -381,7 +386,7 @@ def page_num(index, key):
     
     if len(all_pages) > 1:
         nav_buttons.append(
-            create_colored_button("❮", f"uh_{key}_{index-1}", style="secondary")
+            create_colored_button("❮", f"uh_{key}_{index-1}")
         )
     
     nav_buttons.append(
@@ -390,13 +395,14 @@ def page_num(index, key):
     
     if len(all_pages) > 1:
         nav_buttons.append(
-            create_colored_button("❯", f"uh_{key}_{index+1}", style="secondary")
+            create_colored_button("❯", f"uh_{key}_{index+1}")
         )
 
     if nav_buttons:
         current_page.append(nav_buttons)
 
     return current_page
+    
     
     
 
