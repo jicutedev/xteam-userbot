@@ -347,59 +347,57 @@ async def callback_close(event):
 
 
 
+
+def create_colored_button(text, data, style=None, custom_emoji_id=None):
+    callback_data = data.encode() if isinstance(data, str) else data
+    return types.KeyboardButtonCallback(
+        text=text,
+        data=callback_data,
+        color=style,
+        custom_emoji_id=custom_emoji_id
+    )
+
 def page_num(index, key):
     rows = udB.get_key("HELP_ROWS") or 5
     cols = udB.get_key("HELP_COLUMNS") or 2
     loaded = HELP.get(key, [])
     emoji = udB.get_key("EMOJI_IN_HELP") or ""
     
-    def create_colored_button(text, data, style=None):
-        # Gunakan KeyboardButtonCallback (Nama class asli Telethon)
-        btn = types.KeyboardButtonCallback(text=text, data=data.encode())
-        if style:
-            # Teknik 'setattr' agar tidak error jika library belum mendukung
-            setattr(btn, 'style', style)
-        return btn
-
-    # 1. Tombol plugin (Daftar fitur) - Warna Biru (primary)
-    List = [
+    buttons = [
         create_colored_button(f"{emoji} {x} {emoji}", f"uplugin_{key}_{x}|{index}", style="primary")
         for x in sorted(loaded)
     ]
     
-    all_ = split_list(List, cols)
-    fl_ = split_list(all_, rows)
+    all_pages = split_list(buttons, rows * cols)
     
-    try:
-        new_ = fl_[index]
-    except IndexError:
-        new_ = fl_[0] if fl_ else []
-        index = 0
-
+    if not all_pages:
+        return [[create_colored_button("Close", "close_help", style="danger")]]
+    
+    if index >= len(all_pages): index = 0
+    if index < 0: index = len(all_pages) - 1
+    
+    current_page = split_list(all_pages[index], cols)
     nav_buttons = []
-    # 2. Navigasi Back - Abu-abu (secondary)
-    if len(fl_) > 1:
+    
+    if len(all_pages) > 1:
         nav_buttons.append(
             create_colored_button("❮", f"uh_{key}_{index-1}", style="secondary")
         )
     
-    # 3. Home - Hijau (success)
     nav_buttons.append(
         create_colored_button("Home", "close_help", style="success")
     )
     
-    # 4. Next - Abu-abu (secondary)
-    if len(fl_) > 1:
+    if len(all_pages) > 1:
         nav_buttons.append(
             create_colored_button("❯", f"uh_{key}_{index+1}", style="secondary")
         )
 
     if nav_buttons:
-        new_.append(nav_buttons)
-    elif not new_:
-        new_.append([create_colored_button("Close", "close_help", style="danger")])
+        current_page.append(nav_buttons)
 
-    return new_
+    return current_page
+    
     
 
 
