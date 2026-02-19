@@ -41,15 +41,14 @@ async def get_ping_message_and_buttons(client):
     emoji_uptime = (str(udB.get_key("EMOJI_UPTIME")) if udB.get_key("EMOJI_UPTIME") else "⏰")
     emoji_owner = (str(udB.get_key("EMOJI_OWNER")) if udB.get_key("EMOJI_OWNER") else "👑")
     
-    owner_html_mention = f"<a href='tg://user?id={OWNER_ID}'>{owner_name}</a>"
+    owner_mention = f"<a href='tg://user?id={OWNER_ID}'>{owner_name}</a>"
     
     ping_message = f"""
-<b>𖤓⋆xᴛᴇᴀᴍ ᴜʀʙᴏᴛ⋆𖤓</b>
 <blockquote>
 {emoji_ping} <b>Telethon:</b> <code>{latency_ms}ms</code>
 🎵 <b>PyTgCalls:</b> <code>{tgcalls_ms}ms</code>
 {emoji_uptime} <b>Uptime:</b> <code>{uptime}</code>
-{emoji_owner} <b>Owner:</b> {owner_html_mention}
+{emoji_owner} <b>Owner:</b> {owner_mention}
 </blockquote>
 """
     return ping_message, PING_BUTTONS 
@@ -74,10 +73,10 @@ async def ping_command_unified(event):
         try:
             start = time.time()
             x = await event.eor("`Pinging...`")
-            end = round((time.time() - start) * 1000)
+            end = round((time.time() - start) * 100)
             
             tg_ms = round(call_py.ping, 3)
-            uptime = time_formatter((time.time() - start_time) * 1000)
+            uptime = time_formatter((time.time() - start_time) * 100)
             
             res = (
                 f"**🏓 Pong!!**\n"
