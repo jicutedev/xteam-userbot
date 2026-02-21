@@ -337,22 +337,29 @@ async def callback_inline_plugins(e):
 
 
 
+@callback(data="open", owner=True)
+async def opner(event):
+    z = []
+    for x in LIST.values():
+        z.extend(x)
+    await event.edit(
+        get_string("inline_4").format(
+            OWNER_NAME,
+            len(HELP.get("Official", [])),
+            len(HELP.get("Addons", [])),
+            len(z),
+        ),
+        buttons=_main_help_menu,
+        link_preview=False,
+    )
+
+
 @callback(data="close", owner=True)
-async def close_help_func(event):
-    inline_msg_id = event.inline_message_id
-    try:
-        await event.delete()
-    except TypeError:
-        try:
-            unpacked = resolve_inline_message_id(inline_msg_id)
-            await event.client.delete_messages(None, [unpacked[1]])
-        except MessageDeleteForbiddenError:
-            await event.edit("❌ **Menu telah ditutup.**", buttons=None)
-        except Exception:
-            await event.edit("❌ **Menu ditutup.**", buttons=None)
-    except Exception:
-        await event.edit("❌ **Ditutup.**", buttons=None)
-      
+async def on_plug_in_callback_query_handler(event):
+    await event.edit(
+        get_string("inline_5"),
+        buttons=Button.inline("×", data="open"),
+    )
 
 
 def create_colored_button(text, data, style=None, custom_emoji_id=None):
