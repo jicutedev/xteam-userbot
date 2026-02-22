@@ -52,7 +52,7 @@ quotly = Quotly()
 OWNER_NAME = getattr(ultroid_bot, 'full_name', 'Owner')
 OWNER_ID = getattr(ultroid_bot, 'uid', 0)
 OWNER_USERNAME = getattr(ultroid_bot, 'username', None) or (ultroid_bot.me.username if hasattr(ultroid_bot, 'me') and ultroid_bot.me else None)
-
+LOG_CHANNEL = udB.get_key("LOG_CHANNEL")
 
 # DEFINISI FUNGSI BARU DENGAN DUA PARAMETER
 def format_message_text(uptime, branch_info):
