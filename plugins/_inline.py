@@ -8,6 +8,7 @@
 import re
 import time
 import asyncio
+import struct
 from os import remove
 from datetime import datetime
 from platform import python_version as pyver
@@ -362,13 +363,11 @@ async def on_plug_in_callback_query_handler(event):
     )
 
 
-from telethon import types
+
 
 def create_colored_button(text, data, style=None, icon_id=None):
     callback_data = data.encode() if isinstance(data, str) else data
     
-    # Membuat manual constructor untuk KeyboardButtonStyle (#4fdd3430)
-    # Berdasarkan gambar: bg_primary=flags.0, bg_danger=flags.1, bg_success=flags.2, icon=flags.3
     flags = 0
     if style == "primary":
         flags |= (1 << 0)
@@ -380,16 +379,12 @@ def create_colored_button(text, data, style=None, icon_id=None):
     if icon_id:
         flags |= (1 << 3)
 
-    # Injeksi manual objek KeyboardButtonStyle sesuai skema gambar
-    style_obj = types.Virtual(
-        id=0x4fdd3430,  # ID dari gambar TL Differ kamu
-        flags=flags,
-        icon=int(icon_id) if icon_id else None
-    )
+    payload = struct.pack('<II', 0x4fdd3430, flags)
+    if icon_id:
+        payload += struct.pack('<q', int(icon_id))
 
+    style_obj = types.Unknown(payload)
     btn = types.KeyboardButtonCallback(text=text, data=callback_data)
-    
-    # Paksa masukkan ke field style (flags.10 di KeyboardButtonCallback)
     setattr(btn, 'style', style_obj)
     
     return btn
@@ -400,19 +395,18 @@ def page_num(index, key):
     loaded = HELP.get(key, [])
     emoji = udB.get_key("EMOJI_IN_HELP") or ""
     
-    # Contoh: Tombol fitur Biru (primary)
     buttons = [
         create_colored_button(f"{emoji} {x}", f"uplugin_{key}_{x}|{index}", style="primary")
         for x in sorted(loaded)
     ]
     
-    from xteam.fns.tools import split_list
     all_pages = split_list(buttons, rows * cols)
     
     if not all_pages:
         return [[create_colored_button("Close", "close_help", style="danger")]]
     
     if index >= len(all_pages): index = 0
+    if index < 0: index = len(all_pages) - 1
     
     current_page = split_list(all_pages[index], cols)
     nav_buttons = []
@@ -420,7 +414,6 @@ def page_num(index, key):
     if len(all_pages) > 1:
         nav_buttons.append(create_colored_button("❮", f"uh_{key}_{index-1}"))
     
-    # Tombol Home Hijau (success)
     nav_buttons.append(create_colored_button("Home", "close_help", style="success"))
     
     if len(all_pages) > 1:
