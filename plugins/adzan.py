@@ -29,15 +29,15 @@ def get_jadwal_text(id_kota, lokasi):
         if res['status']:
             j = res['data']['jadwal']
             return (f"<blockquote>🕋 **JADWAL SHOLAT & IMSAKIYAH**\n"
-                    f"📍 `{lokasi}`\n"
+                    f"📍 {lokasi}\n"
                     f"📅 {j['tanggal']}</blockquote>\n"
                     f"<blockquote>━━━━━━━━━━━━━━━━━━━\n"
-                    f"✨ **IMSAK** : `{j['imsak']}`\n"
-                    f"🌅 SUBUH    : `{j['subuh']}`\n"
-                    f"🌞 DZUHUR   : `{j['dzuhur']}`\n"
-                    f"🌥️ ASHAR    : `{j['ashar']}`\n"
-                    f"🌆 **MAGHRIB** : `{j['maghrib']}` (Buka)\n"
-                    f"🌃 ISYA     : `{j['isya']}`\n"
+                    f"✨ IMSAK : {j['imsak']}\n"
+                    f"🌅 SUBUH    : {j['subuh']}\n"
+                    f"🌞 DZUHUR   : {j['dzuhur']}\n"
+                    f"🌥️ ASHAR    : {j['ashar']}\n"
+                    f"🌆 MAGHRIB : {j['maghrib']} (Buka)\n"
+                    f"🌃 ISYA     : {j['isya']}\n"
                     f"━━━━━━━━━━━━━━━━━━━</blockquote>")
     except:
         return "❌ Gagal mengambil data jadwal."
