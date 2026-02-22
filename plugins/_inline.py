@@ -362,20 +362,29 @@ async def on_plug_in_callback_query_handler(event):
     )
 
 
-def create_colored_button(text, data, style=None, custom_emoji_id=None):
+
+
+def create_colored_button(text, data, style=None, icon_id=None):
     callback_data = data.encode() if isinstance(data, str) else data
     
-    btn = types.KeyboardButtonCallback(
-        text=text,
-        data=callback_data
-    )
-    
+    # 1. Tentukan objek Style berdasarkan input
+    # Sesuai skema: KeyboardButtonStyle
+    btn_style = None
     if style:
-        setattr(btn, 'style', style)
-    if custom_emoji_id:
-        setattr(btn, 'icon_custom_emoji_id', custom_emoji_id)
-        
-    return btn
+        if style == "primary":
+            btn_style = types.KeyboardButtonStylePrimary()
+        elif style == "success":
+            btn_style = types.KeyboardButtonStyleSuccess()
+        elif style == "danger":
+            btn_style = types.KeyboardButtonStyleDanger()
+
+    # 2. Buat button dengan parameter style yang benar
+    return types.KeyboardButtonCallback(
+        text=text,
+        data=callback_data,
+        style=btn_style, # Mengirim objek KeyboardButtonStyle
+        icon_custom_emoji_id=icon_id
+    )
 
 def page_num(index, key):
     rows = udB.get_key("HELP_ROWS") or 5
@@ -383,11 +392,12 @@ def page_num(index, key):
     loaded = HELP.get(key, [])
     emoji = udB.get_key("EMOJI_IN_HELP") or ""
     
+    # Tombol fitur menggunakan style "primary" (Biru)
     buttons = [
-        create_colored_button(f"{emoji} {x} {emoji}", f"uplugin_{key}_{x}|{index}", style="primary")
+        create_colored_button(f"{emoji} {x}", f"uplugin_{key}_{x}|{index}", style="primary")
         for x in sorted(loaded)
     ]
-    
+  
     all_pages = split_list(buttons, rows * cols)
     
     if not all_pages:
@@ -400,18 +410,13 @@ def page_num(index, key):
     nav_buttons = []
     
     if len(all_pages) > 1:
-        nav_buttons.append(
-            create_colored_button("❮", f"uh_{key}_{index-1}")
-        )
+        nav_buttons.append(create_colored_button("❮", f"uh_{key}_{index-1}"))
     
-    nav_buttons.append(
-        create_colored_button("Home", "close", style="success")
-    )
+    # Tombol Home menggunakan style "success" (Hijau)
+    nav_buttons.append(create_colored_button("Home", "close_help", style="success"))
     
     if len(all_pages) > 1:
-        nav_buttons.append(
-            create_colored_button("❯", f"uh_{key}_{index+1}")
-        )
+        nav_buttons.append(create_colored_button("❯", f"uh_{key}_{index+1}"))
 
     if nav_buttons:
         current_page.append(nav_buttons)
