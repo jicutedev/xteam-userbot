@@ -28,11 +28,20 @@ from . import HNDLR, LOGS, OWNER_NAME, asst, get_string, inline_pic, udB, ultroi
 
 # --- HELPER WARNA ---
 def btn(text, data, color="primary", icon=5323714119189145160):
-    style_map = {"success": {"bg_success": True}, "danger": {"bg_danger": True}, "primary": {"bg_primary": True}}
+    style_map = {
+        "success": {"bg_success": True},
+        "danger": {"bg_danger": True},
+        "primary": {"bg_primary": True}
+    }
     selected_style = style_map.get(color.lower(), style_map["primary"])
-    return Button.inline(text, data=data.encode() if isinstance(data, str) else data,
-                         style=types.KeyboardButtonStyle(**selected_style, icon=icon))
-
+    
+    # Gunakan types secara langsung, bukan Button.inline
+    return types.KeyboardButtonCallback(
+        text=text,
+        data=data.encode() if isinstance(data, str) else data,
+        style=types.KeyboardButtonStyle(**selected_style, icon=icon)
+    )
+  
 _main_help_menu = [
     [btn("🏡 Modules 🏡", "uh_Official_", color="primary")],
 ]
