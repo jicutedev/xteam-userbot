@@ -362,29 +362,37 @@ async def on_plug_in_callback_query_handler(event):
     )
 
 
-
+from telethon import types
 
 def create_colored_button(text, data, style=None, icon_id=None):
     callback_data = data.encode() if isinstance(data, str) else data
     
-    # 1. Tentukan objek Style berdasarkan input
-    # Sesuai skema: KeyboardButtonStyle
-    btn_style = None
-    if style:
-        if style == "primary":
-            btn_style = types.KeyboardButtonStylePrimary()
-        elif style == "success":
-            btn_style = types.KeyboardButtonStyleSuccess()
-        elif style == "danger":
-            btn_style = types.KeyboardButtonStyleDanger()
+    # Membuat manual constructor untuk KeyboardButtonStyle (#4fdd3430)
+    # Berdasarkan gambar: bg_primary=flags.0, bg_danger=flags.1, bg_success=flags.2, icon=flags.3
+    flags = 0
+    if style == "primary":
+        flags |= (1 << 0)
+    elif style == "danger":
+        flags |= (1 << 1)
+    elif style == "success":
+        flags |= (1 << 2)
+    
+    if icon_id:
+        flags |= (1 << 3)
 
-    # 2. Buat button dengan parameter style yang benar
-    return types.KeyboardButtonCallback(
-        text=text,
-        data=callback_data,
-        style=btn_style, # Mengirim objek KeyboardButtonStyle
-        icon_custom_emoji_id=icon_id
+    # Injeksi manual objek KeyboardButtonStyle sesuai skema gambar
+    style_obj = types.Virtual(
+        id=0x4fdd3430,  # ID dari gambar TL Differ kamu
+        flags=flags,
+        icon=int(icon_id) if icon_id else None
     )
+
+    btn = types.KeyboardButtonCallback(text=text, data=callback_data)
+    
+    # Paksa masukkan ke field style (flags.10 di KeyboardButtonCallback)
+    setattr(btn, 'style', style_obj)
+    
+    return btn
 
 def page_num(index, key):
     rows = udB.get_key("HELP_ROWS") or 5
@@ -392,19 +400,19 @@ def page_num(index, key):
     loaded = HELP.get(key, [])
     emoji = udB.get_key("EMOJI_IN_HELP") or ""
     
-    # Tombol fitur menggunakan style "primary" (Biru)
+    # Contoh: Tombol fitur Biru (primary)
     buttons = [
         create_colored_button(f"{emoji} {x}", f"uplugin_{key}_{x}|{index}", style="primary")
         for x in sorted(loaded)
     ]
-  
+    
+    from xteam.fns.tools import split_list
     all_pages = split_list(buttons, rows * cols)
     
     if not all_pages:
         return [[create_colored_button("Close", "close_help", style="danger")]]
     
     if index >= len(all_pages): index = 0
-    if index < 0: index = len(all_pages) - 1
     
     current_page = split_list(all_pages[index], cols)
     nav_buttons = []
@@ -412,7 +420,7 @@ def page_num(index, key):
     if len(all_pages) > 1:
         nav_buttons.append(create_colored_button("❮", f"uh_{key}_{index-1}"))
     
-    # Tombol Home menggunakan style "success" (Hijau)
+    # Tombol Home Hijau (success)
     nav_buttons.append(create_colored_button("Home", "close_help", style="success"))
     
     if len(all_pages) > 1:
@@ -424,7 +432,7 @@ def page_num(index, key):
     return current_page
     
     
-    
+  
 
 
 """
