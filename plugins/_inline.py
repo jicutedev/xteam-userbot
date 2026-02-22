@@ -14,6 +14,7 @@ from datetime import datetime
 from platform import python_version as pyver
 from git import Repo
 from telethon import types, Button
+from telethon.tl import TLObject
 from telethon.utils import resolve_inline_message_id
 from telethon.errors import MessageDeleteForbiddenError
 from telethon.tl.types import InputWebDocument, Message
@@ -365,6 +366,7 @@ async def on_plug_in_callback_query_handler(event):
 
 
 
+
 def create_colored_button(text, data, style=None, icon_id=None):
     callback_data = data.encode() if isinstance(data, str) else data
     
@@ -379,11 +381,19 @@ def create_colored_button(text, data, style=None, icon_id=None):
     if icon_id:
         flags |= (1 << 3)
 
-    payload = struct.pack('<II', 0x4fdd3430, flags)
-    if icon_id:
-        payload += struct.pack('<q', int(icon_id))
+    class KeyboardButtonStyle(TLObject):
+        CONSTRUCTOR_ID = 0x4fdd3430
+        def __init__(self, flags, icon=None):
+            self.flags = flags
+            self.icon = icon
+        def to_dict(self):
+            return {"_": "keyboardButtonStyle", "flags": self.flags, "icon": self.icon}
+        def __bytes__(self):
+            return struct.pack('<II', self.CONSTRUCTOR_ID, self.flags) + (struct.pack('<q', self.icon) if self.icon else b'')
 
-    style_obj = types.Unknown(payload)
+    style_obj = KeyboardButtonStyle(flags, icon=icon_id)
+    
+    from telethon import types
     btn = types.KeyboardButtonCallback(text=text, data=callback_data)
     setattr(btn, 'style', style_obj)
     
@@ -403,7 +413,8 @@ def page_num(index, key):
     all_pages = split_list(buttons, rows * cols)
     
     if not all_pages:
-        return [[create_colored_button("Close", "close_help", style="danger")]]
+        from telethon import types
+        return [[types.KeyboardButtonCallback("Close", b"close_help")]]
     
     if index >= len(all_pages): index = 0
     if index < 0: index = len(all_pages) - 1
