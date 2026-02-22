@@ -365,45 +365,49 @@ async def on_plug_in_callback_query_handler(event):
 
 
 
+def patched_to_dict(self):
+    res = {
+        '_': 'keyboardButtonCallback',
+        'text': self.text,
+        'data': self.data
+    }
+    if hasattr(self, 'style'):
+        res['style'] = {
+            '_': 'keyboardButtonStyle',
+            'flags': self.style_flags,
+            'icon': getattr(self, 'style_icon', None)
+        }
+    return res
 
+types.KeyboardButtonCallback.to_dict = patched_to_dict
 
 def create_colored_button(text, data, style=None, icon_id=None):
     callback_data = data.encode() if isinstance(data, str) else data
-    
-    flags = 0
-    if style == "primary":
-        flags |= (1 << 0)
-    elif style == "danger":
-        flags |= (1 << 1)
-    elif style == "success":
-        flags |= (1 << 2)
-    
-    if icon_id:
-        flags |= (1 << 3)
-
-    class KeyboardButtonStyle(TLObject):
-        CONSTRUCTOR_ID = 0x4fdd3430
-        def __init__(self, flags, icon=None):
-            self.flags = flags
-            self.icon = icon
-        def to_dict(self):
-            return {"_": "keyboardButtonStyle", "flags": self.flags, "icon": self.icon}
-        def __bytes__(self):
-            return struct.pack('<II', self.CONSTRUCTOR_ID, self.flags) + (struct.pack('<q', self.icon) if self.icon else b'')
-
-    style_obj = KeyboardButtonStyle(flags, icon=icon_id)
-    
-    from telethon import types
     btn = types.KeyboardButtonCallback(text=text, data=callback_data)
-    setattr(btn, 'style', style_obj)
     
+    if style or icon_id:
+        flags = 0
+        if style == "primary":
+            flags |= (1 << 0)
+        elif style == "danger":
+            flags |= (1 << 1)
+        elif style == "success":
+            flags |= (1 << 2)
+        
+        if icon_id:
+            flags |= (1 << 3)
+            btn.style_icon = int(icon_id)
+            
+        btn.style = True
+        btn.style_flags = flags
+        
     return btn
 
 def page_num(index, key):
     rows = udB.get_key("HELP_ROWS") or 5
     cols = udB.get_key("HELP_COLUMNS") or 2
     loaded = HELP.get(key, [])
-    emoji = udB.get_key("EMOJI_IN_HELP") or ""
+    emoji = udB.get_key("EMOJI_IN_HELP") or "✮"
     
     buttons = [
         create_colored_button(f"{emoji} {x}", f"uplugin_{key}_{x}|{index}", style="primary")
@@ -413,8 +417,7 @@ def page_num(index, key):
     all_pages = split_list(buttons, rows * cols)
     
     if not all_pages:
-        from telethon import types
-        return [[types.KeyboardButtonCallback("Close", b"close_help")]]
+        return [[create_colored_button("Close", "close", style="danger")]]
     
     if index >= len(all_pages): index = 0
     if index < 0: index = len(all_pages) - 1
@@ -425,7 +428,7 @@ def page_num(index, key):
     if len(all_pages) > 1:
         nav_buttons.append(create_colored_button("❮", f"uh_{key}_{index-1}"))
     
-    nav_buttons.append(create_colored_button("Home", "close_help", style="success"))
+    nav_buttons.append(create_colored_button("Home", "close", style="success"))
     
     if len(all_pages) > 1:
         nav_buttons.append(create_colored_button("❯", f"uh_{key}_{index+1}"))
@@ -435,8 +438,6 @@ def page_num(index, key):
 
     return current_page
     
-    
-  
 
 
 """
