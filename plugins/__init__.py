@@ -48,7 +48,8 @@ from ntgcalls import NTgCalls
 from git import Repo
 
 BOT_NAME = asst.full_name
-BOT_USERNAME = asst.username
+BOT_USERNAME = asst.me.username if asst.me else None
+
     
 ntgcalls = NTgCalls()
 udB: Database
