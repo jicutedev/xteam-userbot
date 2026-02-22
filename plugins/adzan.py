@@ -3,7 +3,7 @@ import requests
 import asyncio
 from datetime import datetime
 from xteam.configs import Var
-from . import ultroid_cmd, asst
+from . import ultroid_cmd, asst, ultroid_bot
 
 BASE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -52,33 +52,84 @@ async def sholat_manual(e):
     pesan = get_jadwal_text(id_kota, lokasi)
     await e.edit(pesan, parse_mode="html")
 
+import asyncio
+import aiohttp
+import pytz
+from datetime import datetime
+
+# --- KONFIGURASI ---
+DEFAULT_CITY = "Jakarta"  # Sesuaikan kota Anda
+LOG_CHANNEL = -100xxxxxxx  # ID log pribadi Anda (Ganti dengan ID asli)
+TIMEZONE = pytz.timezone("Asia/Jakarta") # Sesuaikan WIB/WITA/WIT
+
+LAST_NOTIF = None
+
+async def broadcast_sholat(pesan):
+    """Mengirim pesan ke semua grup yang diikuti dengan jeda aman"""
+    count = 0
+    # Menggunakan iter_dialogs untuk Ultroid/Telethon
+    async for dialog in ultroid_bot.iter_dialogs():
+        if dialog.is_group:
+            try:
+                await ultroid_bot.send_message(dialog.id, pesan)
+                count += 1
+                # Jeda 1.5 detik per grup agar akun aman dari ban/flood
+                await asyncio.sleep(1.5) 
+            except Exception as e:
+                print(f"Gagal kirim ke {dialog.id}: {e}")
+    
+    # Kirim laporan ke log channel
+    await ultroid_bot.send_message(LOG_CHANNEL, f"✅ Broadcast sholat selesai ke {count} grup.")
+
 async def scheduler_sholat():
     global LAST_NOTIF
-    id_kota, lokasi = cari_id_kota(DEFAULT_CITY)
-    if not id_kota: return
-    while True:
-        now = datetime.now()
-        waktu_sekarang = now.strftime("%H:%M")
-        try:
-            url = f"https://api.myquran.com/v2/sholat/jadwal/{id_kota}/{now.year}/{now.month}/{now.day}"
-            res = requests.get(url).json()
-            if res['status']:
-                j = res['data']['jadwal']
-                jadwal = {
-                    "Imsak": j['imsak'], "Subuh": j['subuh'], 
-                    "Dzuhur": j['dzuhur'], "Ashar": j['ashar'], 
-                    "Maghrib": j['maghrib'], "Isya": j['isya']
-                }
-                for nama, waktu in jadwal.items():
-                    notif_key = f"{nama}_{waktu}_{now.day}"
-                    if waktu_sekarang == waktu and LAST_NOTIF != notif_key:
-                        notif_msg = f"🔔 **PENGINGAT:** Waktu **{nama}** tiba untuk `{lokasi}` ({waktu})."
-                        if nama == "Maghrib": notif_msg += "\nSelamat berbuka puasa! 🌙"
-                        elif nama == "Imsak": notif_msg += "\nSelamat bersahur! ✨"
-                        await asst.send_message(LOG_CHANNEL, notif_msg)
-                        LAST_NOTIF = notif_key
-        except:
-            pass
-        await asyncio.sleep(30)
+    
+    async with aiohttp.ClientSession() as session:
+        while True:
+            now = datetime.now(TIMEZONE)
+            waktu_sekarang = now.strftime("%H:%M")
+            
+            # Pastikan fungsi cari_id_kota sudah didefinisikan sebelumnya
+            id_kota, lokasi = cari_id_kota(DEFAULT_CITY)
+            if not id_kota:
+                await asyncio.sleep(60)
+                continue
 
-asyncio.create_task(scheduler_sholat())
+            try:
+                # Ambil jadwal dari API MyQuran
+                url = f"https://api.myquran.com/v2/sholat/jadwal/{id_kota}/{now.year}/{now.month}/{now.day}"
+                async with session.get(url) as response:
+                    res = await response.json()
+                
+                if res.get('status'):
+                    j = res['data']['jadwal']
+                    jadwal = {
+                        "Imsak": j['imsak'], "Subuh": j['subuh'], 
+                        "Dzuhur": j['dzuhur'], "Ashar": j['ashar'], 
+                        "Maghrib": j['maghrib'], "Isya": j['isya']
+                    }
+
+                    for nama, waktu in jadwal.items():
+                        # Identifier unik agar tidak duplikat kirim
+                        notif_key = f"{nama}_{waktu}_{now.day}"
+                        
+                        if waktu_sekarang == waktu and LAST_NOTIF != notif_key:
+                            notif_msg = f"🕌 {time} It's the time of {nama} prayer for Special capital Region of {lokasi}\nBest wishes for your {nama} prayer."
+                            
+                            if nama == "Maghrib":
+                                notif_msg += "\nSelamat berbuka puasa! 🌙"
+                            elif nama == "Imsak":
+                                notif_msg += "\nImsak! ✨"
+                            
+                            # Jalankan fungsi broadcast
+                            await broadcast_sholat(notif_msg)
+                            LAST_NOTIF = notif_key
+                            
+            except Exception as e:
+                print(f"[Error Scheduler]: {e}")
+            
+            # Cek ulang setiap 30 detik
+            await asyncio.sleep(30)
+
+# Menjalankan task di background
+ultroid_bot.loop.create_task(scheduler_sholat())
