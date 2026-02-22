@@ -1,12 +1,16 @@
-# xteam - UserBot
-# Copyright (C) 2021-2023 TeamUltroid
-#
-# This file is a part of < https://github.com/TeamUltroid/Ultroid/ >
-# PLease read the GNU Affero General Public License in
-# <https://www.github.com/TeamUltroid/Ultroid/blob/main/LICENSE/>.
 import base64
 import contextlib
+import asyncio
+import os
+import time
+import datetime
+import requests
+import re
+from random import choice
+from platform import python_version as pyver
 
+from telethon import Button, events, __version__ as tver
+from telethon.tl import functions, types
 from telethon.errors import (
     ChannelInvalidError,
     ChannelPrivateError,
@@ -16,55 +20,39 @@ from telethon.tl.functions.channels import GetFullChannelRequest
 from telethon.tl.functions.messages import GetFullChatRequest
 from telethon.tl.functions.messages import ImportChatInviteRequest as Get
 from telethon.tl.types import MessageEntityMentionName
-import asyncio
-import os
-import time
-import datetime
-from random import choice
-import requests
-import re
-from telethon import Button, events
-from telethon.tl import functions, types  # pylint:ignore
-from xteam import udB
+
+from pyrogram import __version__ as pver
+from telegram import __version__ as lver
+from pytgcalls import __version__ as pytver
+from ntgcalls import NTgCalls
+from git import Repo
+
+from xteam import udB, asst, ultroid_bot
 from xteam._misc._assistant import asst_cmd, callback, in_pattern
 from xteam._misc._decorators import ultroid_cmd
 from xteam._misc._wrappers import eod, eor
-from xteam.dB import DEVLIST as devs, ULTROID_IMAGES, ALIVE_TEXT, ALIVE_NAME, QUOTES
+from xteam.dB import DEVLIST as devs, ULTROID_IMAGES, ALIVE_TEXT, ALIVE_NAME, QUOTES, stickers
 from xteam.fns.helper import *
 from xteam.fns.misc import *
 from xteam.fns.tools import *
 from xteam.startup._database import _BaseDatabase as Database
 from xteam.version import __version__, ultroid_version
 from strings import get_help, get_string
-from xteam._misc._supporter import CMD_HNDLR
-from xteam.dB import stickers
-from xteam._misc._supporter import Config
-from pyrogram import __version__ as pver
-from telegram import __version__ as lver
-from telethon import __version__ as tver
-from pytgcalls import __version__ as pytver
-from platform import python_version as pyver
-from ntgcalls import NTgCalls
-from git import Repo
+from xteam._misc._supporter import CMD_HNDLR, Config
 
-BOT_NAME = asst.full_name
-BOT_USERNAME = asst.me.username if asst.me else None
+BOT_NAME = getattr(asst, 'full_name', 'Assistant')
+BOT_USERNAME = getattr(asst, 'username', None) or (asst.me.username if hasattr(asst, 'me') and asst.me else None)
 
-    
 ntgcalls = NTgCalls()
 udB: Database
 Redis = udB.get_key
 con = TgConverter
 quotly = Quotly()
-OWNER_NAME = ultroid_bot.full_name
-OWNER_ID = ultroid_bot.uid
-OWNER_USERNAME = ultroid_bot.username
-ultroid_bot: UltroidClient
-asst: UltroidClient
 
-LOG_CHANNEL = udB.get_key("LOG_CHANNEL")
-StartTime = time.time()
-xteam = ultroid_cmd
+OWNER_NAME = getattr(ultroid_bot, 'full_name', 'Owner')
+OWNER_ID = getattr(ultroid_bot, 'uid', 0)
+OWNER_USERNAME = getattr(ultroid_bot, 'username', None) or (ultroid_bot.me.username if hasattr(ultroid_bot, 'me') and ultroid_bot.me else None)
+
 
 # DEFINISI FUNGSI BARU DENGAN DUA PARAMETER
 def format_message_text(uptime, branch_info):
