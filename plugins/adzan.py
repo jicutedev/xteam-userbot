@@ -49,8 +49,8 @@ async def sholat_manual(e):
     id_kota, lokasi = cari_id_kota(input_str)
     if not id_kota:
         return await e.edit(f"❌ Kota `{input_str}` tidak ditemukan.")
-    pesan = get_jadwal_text(id_kota, lokasi, parse_mode="html")
-    await e.edit(pesan)
+    pesan = get_jadwal_text(id_kota, lokasi)
+    await e.edit(pesan, parse_mode="html")
 
 async def scheduler_sholat():
     global LAST_NOTIF
