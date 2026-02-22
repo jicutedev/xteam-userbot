@@ -410,7 +410,7 @@ def page_num(index, key):
     emoji = udB.get_key("EMOJI_IN_HELP") or "✮"
     
     buttons = [
-        create_colored_button(f"{emoji} {x}", f"uplugin_{key}_{x}|{index}", style="primary")
+        create_colored_button(f"{emoji} {x} {emoji}", f"uplugin_{key}_{x}|{index}", style="primary")
         for x in sorted(loaded)
     ]
     
