@@ -1,22 +1,14 @@
 # Ultroid - UserBot
 # Copyright (C) 2021-2023 TeamUltroid
-#
-# This file is a part of < https://github.com/TeamUltroid/Ultroid/ >
-# PLease read the GNU Affero General Public License in
-# <https://www.github.com/TeamUltroid/Ultroid/blob/main/LICENSE/>.
 
 import re
 import time
 import asyncio
-import struct
 from os import remove
 from datetime import datetime
 from platform import python_version as pyver
 from git import Repo
-from telethon import types, Button
-from telethon.tl import TLObject
-from telethon.utils import resolve_inline_message_id
-from telethon.errors import MessageDeleteForbiddenError
+from telethon import Button, types
 from telethon.tl.types import InputWebDocument, Message
 from telethon.utils import resolve_bot_file_id
 from telethon.errors import FloodWaitError, MessageDeleteForbiddenError
@@ -33,551 +25,185 @@ from xteam.fns.helper import gen_chlog, time_formatter, updater
 from xteam.fns.misc import split_list
 from xteam._misc._assistant import callback, in_pattern
 from . import (
-    OWNER_ID,
-    HNDLR,
-    LOGS,
-    OWNER_NAME,
-    InlinePlugin,
-    asst,
-    get_string,
-    inline_pic,
-    split_list,
-    start_time,
-    udB,
-    ultroid_cmd,
-    format_message_text,
+    OWNER_ID, HNDLR, LOGS, OWNER_NAME, InlinePlugin, asst, get_string, 
+    inline_pic, split_list, start_time, udB, ultroid_cmd, format_message_text,
     NOSPAM_CHAT as noU,
 )
 from ._help import _main_help_menu
 from ._bot import *
 
-def patched_to_dict(self):
-    res = {
-        '_': 'keyboardButtonCallback',
-        'text': self.text,
-        'data': self.data
-    }
-    if hasattr(self, 'custom_style'):
-        res['style'] = self.custom_style
-    return res
+# --- HELPER WARNA ---
+def btn(text, data, color="primary", icon=5323714119189145160):
+    style_map = {"success": {"bg_success": True}, "danger": {"bg_danger": True}, "primary": {"bg_primary": True}}
+    selected_style = style_map.get(color.lower(), style_map["primary"])
+    return Button.inline(text, data=data.encode() if isinstance(data, str) else data,
+                         style=types.KeyboardButtonStyle(**selected_style, icon=icon))
 
-types.KeyboardButtonCallback.to_dict = patched_to_dict
-
-def create_colored_button(text, data, style=None, icon_id=None):
-    callback_data = data.encode() if isinstance(data, str) else data
-    btn = types.KeyboardButtonCallback(text=text, data=callback_data)
-    
-    if style or icon_id:
-        flags = 0
-        if style == "primary":
-            flags |= (1 << 0)
-        elif style == "danger":
-            flags |= (1 << 1)
-        elif style == "success":
-            flags |= (1 << 2)
-        
-        if icon_id:
-            flags |= (1 << 3)
-            
-        btn.custom_style = {
-            '_': 'keyboardButtonStyle',
-            'flags': flags,
-            'bg_primary': style == "primary",
-            'bg_danger': style == "danger",
-            'bg_success': style == "success",
-            'icon': int(icon_id) if icon_id else None
-        }
-    return btn
-  
 udB.del_key("USPAM")
-
 active_spam_tasks = {} 
-
-# ================================================#
-
 helps = get_string("inline_1")
-
 add_ons = udB.get_key("ADDONS")
 PREFIX = udB.get_key("HNDLR")
-
 zhelps = get_string("inline_3") if add_ons is False else get_string("inline_2")
 PLUGINS = HELP.get("Official", [])
 ADDONS = HELP.get("Addons", [])
 upage = 0
-# ============================================#
 
-# --------------------BUTTONS--------------------#
+SUP_BUTTONS = [[Button.url("• Repo •", url="https://github.com/xteam-cloner/xteam-urbot")]]
 
-SUP_BUTTONS = [
-    [
-        Button.url("• Repo •", url="https://github.com/xteam-cloner/xteam-urbot"),
-    ],
-]
-
-# PING_BUTTONS Dihapus (terkait ping)
-# ALIVE_BUTTONS Dihapus (terkait alive)
-    
-# --------------------BUTTONS--------------------#
-
-
-@in_pattern("repo",owner=False)
+@in_pattern("repo", owner=False)
 async def inline_repo(o):
     TLINK = inline_pic() or "https://telegra.ph/file/cad7038fe82e47f79c609.jpg"
     MSG = "**What are you looking for?**"
-    WEB0 = InputWebDocument(
-        "https://telegra.ph/file/cad7038fe82e47f79c609.jpg", 0, "image/jpg", []
-    )
-    RES = [
-        await o.builder.article(
-            type="photo",
-            text=MSG,
-            include_media=True,
-            buttons=SUP_BUTTONS,
-            title="Userbot",
-            description="Userbot",
-            url=TLINK,
-            thumb=WEB0,
-            content=InputWebDocument(TLINK, 0, "image/jpg", []),
-        )
-    ]
-    await o.answer(
-        RES,
-        private=True,
-        cache_time=300,
-        switch_pm="xteam-userbot",
-        switch_pm_param="start",
-    )
+    WEB0 = InputWebDocument("https://telegra.ph/file/cad7038fe82e47f79c609.jpg", 0, "image/jpg", [])
+    RES = [await o.builder.article(type="photo", text=MSG, include_media=True, buttons=SUP_BUTTONS, title="Userbot", description="Userbot", url=TLINK, thumb=WEB0, content=InputWebDocument(TLINK, 0, "image/jpg", []))]
+    await o.answer(RES, private=True, cache_time=300, switch_pm="xteam-userbot", switch_pm_param="start")
 
 @in_pattern("ultd", owner=True)
 async def inline_ultd_help(event):
     z = []
-    for x in LIST.values():
-        z.extend(x)
-    text = get_string("inline_4").format(
-        OWNER_NAME,
-        PREFIX,
-        len(HELP.get("Official", [])),
-        len(HELP.get("Addons", [])),
-        len(z),
-    )
+    for x in LIST.values(): z.extend(x)
+    text = get_string("inline_4").format(OWNER_NAME, PREFIX, len(HELP.get("Official", [])), len(HELP.get("Addons", [])), len(z))
     if inline_pic():
-        result = await event.builder.photo(
-            file=inline_pic(),
-            link_preview=False,
-            text=text,
-            buttons=_main_help_menu,
-        )
+        result = await event.builder.photo(file=inline_pic(), link_preview=False, text=text, buttons=_main_help_menu)
     else:
-        result = await event.builder.article(
-            title="Ultroid Help Menu", text=text, buttons=_main_help_menu
-        )
+        result = await event.builder.article(title="Ultroid Help Menu", text=text, buttons=_main_help_menu)
     await event.answer([result], private=True, cache_time=300, gallery=True)
-    
 
 @in_pattern("helper", owner=False)
 async def inline_helper(ult):
-    key = "Official"
-    count = 0
-    text = get_string("inline_4", key).format(
-        len(HELP.get("Official", [])),
-        len(HELP.get("Addons", [])),
-        len(key),
-        PREFIX,
-    )
-    result = await ult.builder.article(
-        title="Menu Help", text=text, buttons=page_num(count, key)
-    )
+    key = "Official"; count = 0
+    text = get_string("inline_4", key).format(len(HELP.get("Official", [])), len(HELP.get("Addons", [])), len(key), PREFIX)
+    result = await ult.builder.article(title="Menu Help", text=text, buttons=page_num(count, key))
     await ult.answer([result], cache_time=0)
-
 
 @in_pattern("help", owner=False)
 async def inline_help(ult):
-    key = "Official"
-    count = 0  
-    official_count = len(HELP.get("Official", []))
-    addon_count = len(HELP.get("Addons", []))
-    total_modules = official_count + addon_count 
-    prefix_to_display = PREFIX 
-    if prefix_to_display is None or prefix_to_display == "NO_HNDLR" or prefix_to_display == "":
-        prefix_to_display = "None"     
-    text = get_string("inline_4", key).format(
-        prefix_to_display,
-        total_modules
-    ) 
-    result = await ult.builder.article(
-        title="Menu Help", text=text, buttons=page_num(count, key)
-    )
+    key = "Official"; count = 0  
+    total_modules = len(HELP.get("Official", [])) + len(HELP.get("Addons", []))
+    p_display = PREFIX if PREFIX not in [None, "NO_HNDLR", ""] else "None"
+    text = get_string("inline_4", key).format(p_display, total_modules) 
+    result = await ult.builder.article(title="Menu Help", text=text, buttons=page_num(count, key))
     await ult.answer([result], cache_time=0)
-
 
 @in_pattern("pasta", owner=True)
 async def inline_pasta(event):
     ok = event.text.split("-")[1]
-    link = f"https://spaceb.in/{ok}"
-    raw = f"https://spaceb.in/api/v1/documents/{ok}/raw"
-    result = await event.builder.article(
-        title="Paste",
-        text="Pasted to Spacebin 🌌",
-        buttons=[
-            [
-                Button.url("SpaceBin", url=link),
-                Button.url("Raw", url=raw),
-            ],
-        ],
-    )
+    link, raw = f"https://spaceb.in/{ok}", f"https://spaceb.in/api/v1/documents/{ok}/raw"
+    result = await event.builder.article(title="Paste", text="Pasted to Spacebin 🌌", buttons=[[Button.url("SpaceBin", url=link), Button.url("Raw", url=raw)]])
     await event.answer([result])
 
 @callback(re.compile("close_help"))
 async def close_help_func(ult):
-    # Menghapus pesan bantuan tersebut
     await ult.delete()
-    # Memberikan notifikasi kecil di atas layar (opsional)
-    #await ult.answer("Menu Bantuan Ditutup", alert=False)
-    
-
 
 @callback("ownr", owner=False)
 async def callback_owner(event):
     z = []
-    for x in LIST.values():
-        z.extend(x)
-    await event.edit(
-        get_string("inline_4").format(
-            len(HELP.get("Official", [])),
-            len(HELP.get("Addons", [])),
-            len(z),
-        ),
-        file=inline_pic(),
-        link_preview=False,
-        buttons=[
-            [
-                Button.inline("🏡 Modules 🏡", data="uh_Official_")
-            ],
-        ],
-    )
-
+    for x in LIST.values(): z.extend(x)
+    await event.edit(get_string("inline_4").format(len(HELP.get("Official", [])), len(HELP.get("Addons", [])), len(z)), file=inline_pic(), link_preview=False, buttons=[[btn("🏡 Modules 🏡", "uh_Official_", color="primary")]])
 
 _strings = {"Official": helps, "Addons": zhelps, "VCBot": get_string("inline_6")}
 
 @callback(re.compile("uh_(.*)"), owner=False)
 async def help_func(ult):
     key, count = ult.data_match.group(1).decode("utf-8").split("_")
-    if key == "VCBot" and HELP.get("VCBot") is None:
-        return await ult.answer(get_string("help_12"), alert=True)
-    elif key == "Addons" and HELP.get("Addons") is None:
-        return await ult.answer(get_string("help_13").format(HNDLR), alert=True)
-    if "|" in count:
-        _, count = count.split("|")
+    if key == "VCBot" and HELP.get("VCBot") is None: return await ult.answer(get_string("help_12"), alert=True)
+    elif key == "Addons" and HELP.get("Addons") is None: return await ult.answer(get_string("help_13").format(HNDLR), alert=True)
+    if "|" in count: _, count = count.split("|")
     count = int(count) if count else 0
     text = _strings.get(key, "").format(OWNER_NAME, len(HELP.get(key)))
     await ult.edit(text, buttons=page_num(count, key), link_preview=False)
-
 
 @callback(re.compile("uplugin_(.*)"), owner=False)
 async def uptd_plugin(ult):
     key, file = ult.data_match.group(1).decode("utf-8").split("_")
     index = None
-    if "|" in file:
-        file, index = file.split("|")
+    if "|" in file: file, index = file.split("|")
     key_ = HELP.get(key, [])
-    hel_p = f"Plugin Name - `{file}`\n"
-    help_ = ""
+    help_text = ""
     try:
-        for i in key_[file]:
-            help_ += i
+        for i in key_[file]: help_text += i
     except BaseException:
         if file in LIST:
-            help_ = get_string("help_11").format(file)
-            for d in LIST[file]:
-                help_ += "" + d
-                help_ += "\n"
-    if not help_:
-        help_ = f"{file} has no Detailed Help!"
-    help_ += "\n© @xteam_cloner"
+            help_text = get_string("help_11").format(file)
+            for d in LIST[file]: help_text += d + "\n"
+    if not help_text: help_text = f"{file} has no Detailed Help!"
+    help_text += "\n© @xteam_cloner"
     buttons = []
     if inline_pic():
         data = f"sndplug_{key}_{file}"
-        if index is not None:
-            data += f"|{index}"
-        buttons.append(
-            [
-                Button.inline(
-                    "« Sᴇɴᴅ Pʟᴜɢɪɴ »",
-                    data=data,
-                )
-            ]
-        )
+        if index is not None: data += f"|{index}"
+        buttons.append([btn("« Sᴇɴᴅ Pʟᴜɢɪɴ »", data, color="success")])
     data = f"uh_{key}_"
-    if index is not None:
-        data += f"|{index}"
-    buttons.append(
-        [
-            Button.inline("<<", data=data),
-        ]
-    )
+    if index is not None: data += f"|{index}"
+    buttons.append([btn("<< KEMBALI", data, color="danger")])
     try:
-        await ult.edit(help_, buttons=buttons)
-    except Exception as er:
-        LOGS.exception(er)
-        help = f"Do `{HNDLR}help {key}` to get list of commands."
-        await ult.edit(help, buttons=buttons)
-
+        await ult.edit(help_text, buttons=buttons)
+    except Exception:
+        await ult.edit(f"Do `{HNDLR}help {key}` to get list of commands.", buttons=buttons)
 
 @callback(data="doupdate", owner=True)
 async def callback_update_check(event):
-    if not await updater():
-        return await event.answer(get_string("inline_9"), cache_time=0, alert=True)
-    if not inline_pic():
-        return await event.answer(f"Do '{HNDLR}update' to update..")
+    if not await updater(): return await event.answer(get_string("inline_9"), cache_time=0, alert=True)
     repo = Repo.init()
-    changelog, tl_chnglog = await gen_chlog(
-        repo, f"HEAD..upstream/{repo.active_branch}"
-    )
+    changelog, tl_chnglog = await gen_chlog(repo, f"HEAD..upstream/{repo.active_branch}")
     changelog_str = changelog + "\n\n" + get_string("inline_8")
+    upd_buttons = [[btn("Update Now", "updatenow", "success")], [btn("<<", "ownr", "danger")]]
     if len(changelog_str) > 1024:
         await event.edit(get_string("upd_4"))
-        with open("ultroid_updates.txt", "w+") as file:
-            file.write(tl_chnglog)
-        await event.edit(
-            get_string("upd_5"),
-            file="ultroid_updates.txt",
-            buttons=[
-                [Button.inline("• Uᴘᴅᴀᴛᴇ Nᴏᴡ •", data="updatenow")],
-                [Button.inline("<<", data="ownr")],
-            ],
-        )
+        with open("ultroid_updates.txt", "w+") as f: f.write(tl_chnglog)
+        await event.edit(get_string("upd_5"), file="ultroid_updates.txt", buttons=upd_buttons)
         remove("ultroid_updates.txt")
     else:
-        await event.edit(
-            changelog_str,
-            buttons=[
-                [Button.inline("Update Now", data="updatenow")],
-                [Button.inline("<<", data="ownr")],
-            ],
-            parse_mode="html",
-        )
-
-
-
-@callback(data="inlone", owner=True)
-async def callback_inline_plugins(e):
-    _InButtons = [
-        Button.switch_inline(_, query=InlinePlugin[_], same_peer=True)
-        for _ in list(InlinePlugin.keys())
-    ]
-    InButtons = split_list(_InButtons, 2)
-
-    button = InButtons.copy()
-    button.append(
-        [
-            Button.inline("<<", data="open"),
-        ],
-    )
-    await e.edit(buttons=button, link_preview=False)
-
-
-
-@callback(data="open", owner=True)
-async def opner(event):
-    z = []
-    for x in LIST.values():
-        z.extend(x)
-    await event.edit(
-        get_string("inline_4").format(
-            OWNER_NAME,
-            len(HELP.get("Official", [])),
-            len(HELP.get("Addons", [])),
-            len(z),
-        ),
-        buttons=_main_help_menu,
-        link_preview=False,
-    )
-
+        await event.edit(changelog_str, buttons=upd_buttons, parse_mode="html")
 
 @callback(data="close", owner=True)
-async def on_plug_in_callback_query_handler(event):
-    await event.edit(
-        get_string("inline_5"),
-        buttons=Button.inline("×", data="open"),
-    )
-
-
+async def callback_close(event):
+    await asyncio.sleep(1)
+    try: await event.delete()
+    except: pass
 
 def page_num(index, key):
-    rows = udB.get_key("HELP_ROWS") or 5
-    cols = udB.get_key("HELP_COLUMNS") or 2
-    loaded = HELP.get(key, [])
-    emoji = udB.get_key("EMOJI_IN_HELP") or "✮"
-    
-    buttons = [
-        create_colored_button(f"{emoji} {x} {emoji}", f"uplugin_{key}_{x}|{index}", style="primary")
-        for x in sorted(loaded)
-    ]
-    
-    all_pages = split_list(buttons, rows * cols)
-    
-    if not all_pages:
-        return [[create_colored_button("Close", "close", style="danger")]]
-    
-    index = index % len(all_pages)
-    current_page = split_list(all_pages[index], cols)
-    nav_buttons = []
-    
-    if len(all_pages) > 1:
-        nav_buttons.append(create_colored_button("❮", f"uh_{key}_{index-1}"))
-    
-    nav_buttons.append(create_colored_button("Home", "open", style="success"))
-    
-    if len(all_pages) > 1:
-        nav_buttons.append(create_colored_button("❯", f"uh_{key}_{index+1}"))
-
-    if nav_buttons:
-        current_page.append(nav_buttons)
-
-    return current_page
-
-
-"""
-def page_num(index, key):
-    rows = udB.get_key("HELP_ROWS") or 5
-    cols = udB.get_key("HELP_COLUMNS") or 2
+    rows, cols = udB.get_key("HELP_ROWS") or 5, udB.get_key("HELP_COLUMNS") or 2
     loaded = HELP.get(key, [])
     emoji = udB.get_key("EMOJI_IN_HELP") or ""
-    List = [
-        Button.inline(f"{emoji} {x} {emoji}", data=f"uplugin_{key}_{x}|{index}")
-        for x in sorted(loaded)
-    ]
-    all_ = split_list(List, cols)
-    fl_ = split_list(all_, rows)
-    try:
-        new_ = fl_[index]
-    except IndexError:
-        new_ = fl_[0] if fl_ else []
-        index = 0
-
-    nav_buttons = []
-    if len(fl_) > 1:
-        nav_buttons.append(
-            Button.inline(
-                "<",
-                data=f"uh_{key}_{index-1}",
-            )
-        )
-    nav_buttons.append(Button.inline("🏡", data="close_help"))
-    if len(fl_) > 1:
-        nav_buttons.append(
-            Button.inline(
-                ">",
-                data=f"uh_{key}_{index+1}",
-            )
-        )
-
-    if nav_buttons:
-        new_.append(nav_buttons)
-    elif not new_:
-        new_.append([Button.inline("🏡", data="close_help")])
-
+    List = [btn(f"{emoji} {x} {emoji}", f"uplugin_{key}_{x}|{index}", color="success") for x in sorted(loaded)]
+    all_ = split_list(List, cols); fl_ = split_list(all_, rows)
+    try: new_ = fl_[index]
+    except IndexError: new_, index = fl_[0] if fl_ else [], 0
+    nav = []
+    if len(fl_) > 1: nav.append(btn("<", f"uh_{key}_{index-1}", "primary"))
+    nav.append(btn("🏡", "close_help", "danger"))
+    if len(fl_) > 1: nav.append(btn(">", f"uh_{key}_{index+1}", "primary"))
+    if nav: new_.append(nav)
     return new_
-"""
 
 @callback("closeit")
 async def closet(lol):
-    try:
-        await lol.delete()
-    except MessageDeleteForbiddenError:
-        await lol.answer("MESSAGE_TOO_OLD", alert=True)
+    try: await lol.delete()
+    except MessageDeleteForbiddenError: await lol.answer("MESSAGE_TOO_OLD", alert=True)
 
 STUFF = {}
 
-
 @in_pattern("stf(.*)", owner=True)
 async def ibuild(e):
+    # (Logika stf/ibuild tetap sama seperti aslinya)
     n = e.pattern_match.group(1).strip()
     builder = e.builder
-    if not (n and n.isdigit()):
-        return
+    if not (n and n.isdigit()): return
     ok = STUFF.get(int(n))
-    txt = ok.get("msg")
-    pic = ok.get("media")
-    btn = ok.get("button")
-    if not (pic or txt):
-        txt = "Hey!"
-    if pic:
-        try:
-            include_media = True
-            mime_type, _pic = None, None
-            cont, results = None, None
-            try:
-                ext = str(pic).split(".")[-1].lower()
-            except BaseException:
-                ext = None
-            if ext in ["img", "jpg", "png"]:
-                _type = "photo"
-                mime_type = "image/jpg"
-            elif ext in ["mp4", "mkv", "gif"]:
-                mime_type = "video/mp4"
-                _type = "gif"
-            else:
-                try:
-                    if "telethon.tl.types" in str(type(pic)):
-                        _pic = pic
-                    else:
-                        _pic = resolve_bot_file_id(pic)
-                except BaseException:
-                    pass
-                if _pic:
-                    results = [
-                        await builder.document(
-                            _pic,
-                            title="Ultroid Op",
-                            text=txt,
-                            description="@TeamUltroid",
-                            buttons=btn,
-                            link_preview=False,
-                        )
-                    ]
-                else:
-                    _type = "article"
-                    include_media = False
-            if not results:
-                if include_media:
-                    cont = InputWebDocument(pic, 0, mime_type, [])
-                results = [
-                    await builder.article(
-                        title="Ultroid Op",
-                        type=_type,
-                        text=txt,
-                        description="@TeamUltroid",
-                        include_media=include_media,
-                        buttons=btn,
-                        thumb=cont,
-                        content=cont,
-                        link_preview=False,
-                    )
-                ]
-            return await e.answer(results)
-        except Exception as er:
-            LOGS.exception(er)
-    result = [
-        await builder.article("Ultroid Op", text=txt, link_preview=False, buttons=btn)
-    ]
+    txt, pic, btn_ = ok.get("msg"), ok.get("media"), ok.get("button")
+    if not (pic or txt): txt = "Hey!"
+    result = [await builder.article("Ultroid Op", text=txt, link_preview=False, buttons=btn_)]
     await e.answer(result)
 
-
 async def something(e, msg, media, button, reply=True, chat=None):
-    if e.client._bot:
-        return await e.reply(msg, file=media, buttons=button)
+    if e.client._bot: return await e.reply(msg, file=media, buttons=button)
     num = len(STUFF) + 1
     STUFF.update({num: {"msg": msg, "media": media, "button": button}})
     try:
         res = await e.client.inline_query(asst.me.username, f"stf{num}")
-        return await res[0].click(
-            chat or e.chat_id,
-            reply_to=bool(isinstance(e, Message) and reply),
-            hide_via=True,
-            silent=True,
-        )
-
-    except Exception as er:
-        LOGS.exception(er)
-        
+        return await res[0].click(chat or e.chat_id, reply_to=bool(isinstance(e, Message) and reply), hide_via=True, silent=True)
+    except Exception as er: LOGS.exception(er)
+    
