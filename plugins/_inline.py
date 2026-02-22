@@ -51,6 +51,44 @@ from . import (
 from ._help import _main_help_menu
 from ._bot import *
 
+def patched_to_dict(self):
+    res = {
+        '_': 'keyboardButtonCallback',
+        'text': self.text,
+        'data': self.data
+    }
+    if hasattr(self, 'custom_style'):
+        res['style'] = self.custom_style
+    return res
+
+types.KeyboardButtonCallback.to_dict = patched_to_dict
+
+def create_colored_button(text, data, style=None, icon_id=None):
+    callback_data = data.encode() if isinstance(data, str) else data
+    btn = types.KeyboardButtonCallback(text=text, data=callback_data)
+    
+    if style or icon_id:
+        flags = 0
+        if style == "primary":
+            flags |= (1 << 0)
+        elif style == "danger":
+            flags |= (1 << 1)
+        elif style == "success":
+            flags |= (1 << 2)
+        
+        if icon_id:
+            flags |= (1 << 3)
+            
+        btn.custom_style = {
+            '_': 'keyboardButtonStyle',
+            'flags': flags,
+            'bg_primary': style == "primary",
+            'bg_danger': style == "danger",
+            'bg_success': style == "success",
+            'icon': int(icon_id) if icon_id else None
+        }
+    return btn
+  
 udB.del_key("USPAM")
 
 active_spam_tasks = {} 
@@ -365,44 +403,6 @@ async def on_plug_in_callback_query_handler(event):
 
 
 
-def patched_to_dict(self):
-    res = {
-        '_': 'keyboardButtonCallback',
-        'text': self.text,
-        'data': self.data
-    }
-    if hasattr(self, 'style'):
-        res['style'] = {
-            '_': 'keyboardButtonStyle',
-            'flags': self.style_flags,
-            'icon': getattr(self, 'style_icon', None)
-        }
-    return res
-
-types.KeyboardButtonCallback.to_dict = patched_to_dict
-
-def create_colored_button(text, data, style=None, icon_id=None):
-    callback_data = data.encode() if isinstance(data, str) else data
-    btn = types.KeyboardButtonCallback(text=text, data=callback_data)
-    
-    if style or icon_id:
-        flags = 0
-        if style == "primary":
-            flags |= (1 << 0)
-        elif style == "danger":
-            flags |= (1 << 1)
-        elif style == "success":
-            flags |= (1 << 2)
-        
-        if icon_id:
-            flags |= (1 << 3)
-            btn.style_icon = int(icon_id)
-            
-        btn.style = True
-        btn.style_flags = flags
-        
-    return btn
-
 def page_num(index, key):
     rows = udB.get_key("HELP_ROWS") or 5
     cols = udB.get_key("HELP_COLUMNS") or 2
@@ -419,16 +419,14 @@ def page_num(index, key):
     if not all_pages:
         return [[create_colored_button("Close", "close", style="danger")]]
     
-    if index >= len(all_pages): index = 0
-    if index < 0: index = len(all_pages) - 1
-    
+    index = index % len(all_pages)
     current_page = split_list(all_pages[index], cols)
     nav_buttons = []
     
     if len(all_pages) > 1:
         nav_buttons.append(create_colored_button("❮", f"uh_{key}_{index-1}"))
     
-    nav_buttons.append(create_colored_button("Home", "close", style="success"))
+    nav_buttons.append(create_colored_button("Home", "open", style="success"))
     
     if len(all_pages) > 1:
         nav_buttons.append(create_colored_button("❯", f"uh_{key}_{index+1}"))
@@ -437,7 +435,6 @@ def page_num(index, key):
         current_page.append(nav_buttons)
 
     return current_page
-    
 
 
 """
