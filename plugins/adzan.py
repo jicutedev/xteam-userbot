@@ -28,28 +28,28 @@ def get_jadwal_text(id_kota, lokasi):
         res = requests.get(url).json()
         if res['status']:
             j = res['data']['jadwal']
-            return (f"🕋 **JADWAL SHOLAT & IMSAKIYAH**\n"
+            return (f"<blockquote>🕋 **JADWAL SHOLAT & IMSAKIYAH**\n"
                     f"📍 `{lokasi}`\n"
-                    f"📅 {j['tanggal']}\n"
-                    f"━━━━━━━━━━━━━━━━━━━\n"
+                    f"📅 {j['tanggal']}</blockquote>\n"
+                    f"<blockquote>━━━━━━━━━━━━━━━━━━━\n"
                     f"✨ **IMSAK** : `{j['imsak']}`\n"
                     f"🌅 SUBUH    : `{j['subuh']}`\n"
                     f"🌞 DZUHUR   : `{j['dzuhur']}`\n"
                     f"🌥️ ASHAR    : `{j['ashar']}`\n"
                     f"🌆 **MAGHRIB** : `{j['maghrib']}` (Buka)\n"
                     f"🌃 ISYA     : `{j['isya']}`\n"
-                    f"━━━━━━━━━━━━━━━━━━━")
+                    f"━━━━━━━━━━━━━━━━━━━</blockquote>")
     except:
         return "❌ Gagal mengambil data jadwal."
 
-@ultroid_cmd(pattern="(sholat|imsak)( (.*)|$)")
+@ultroid_cmd(pattern="(Sholat|imsak)( (.*)|$)")
 async def sholat_manual(e):
     input_str = e.pattern_match.group(3) or DEFAULT_CITY
     await e.edit(f"🔍 Mencari jadwal untuk `{input_str}`...")
     id_kota, lokasi = cari_id_kota(input_str)
     if not id_kota:
         return await e.edit(f"❌ Kota `{input_str}` tidak ditemukan.")
-    pesan = get_jadwal_text(id_kota, lokasi)
+    pesan = get_jadwal_text(id_kota, lokasi, parse_mode="html")
     await e.edit(pesan)
 
 async def scheduler_sholat():
