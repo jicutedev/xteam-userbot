@@ -32,7 +32,7 @@ from . import (
 from ._help import _main_help_menu
 from ._bot import *
 
-# --- HELPER WARNA ---
+
 def btn(text, data, color="primary", icon=5323714119189145160):
     style_map = {
         "success": {"bg_success": True},
@@ -40,8 +40,7 @@ def btn(text, data, color="primary", icon=5323714119189145160):
         "primary": {"bg_primary": True}
     }
     selected_style = style_map.get(color.lower(), style_map["primary"])
-    
-    # Gunakan types secara langsung, bukan Button.inline
+
     return types.KeyboardButtonCallback(
         text=text,
         data=data.encode() if isinstance(data, str) else data,
@@ -119,14 +118,8 @@ async def opner(event):
     )
 
 
-@callback(data="close")
+@callback(data="close", owner=True)
 async def on_plug_in_callback_query_handler(event):
-    if event.sender_id != event.message.reply_to_msg_id:
-        return await event.answer(
-            "Access denied!", 
-            alert=True
-        )
-
     await event.edit(
         get_string("inline_5"),
         buttons=Button.inline("🏡", data="open"),
@@ -225,7 +218,6 @@ STUFF = {}
 
 @in_pattern("stf(.*)", owner=True)
 async def ibuild(e):
-    # (Logika stf/ibuild tetap sama seperti aslinya)
     n = e.pattern_match.group(1).strip()
     builder = e.builder
     if not (n and n.isdigit()): return
