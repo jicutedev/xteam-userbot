@@ -122,10 +122,11 @@ async def opner(event):
 async def on_plug_in_callback_query_handler(event):
     await event.edit(
         get_string("inline_5"),
-        buttons=Button.inline("🏡", data="open"),
+        buttons=[[btn("🏡", "open", color="primary")]]
     )
-  
     
+  
+   
 
 @callback("ownr", owner=False)
 async def callback_owner(event):
@@ -198,14 +199,14 @@ def page_num(index, key):
     rows, cols = udB.get_key("HELP_ROWS") or 5, udB.get_key("HELP_COLUMNS") or 2
     loaded = HELP.get(key, [])
     emoji = udB.get_key("EMOJI_IN_HELP") or ""
-    List = [btn(f"{emoji} {x} {emoji}", f"uplugin_{key}_{x}|{index}", color="success") for x in sorted(loaded)]
+    List = [btn(f"{emoji} {x} {emoji}", f"uplugin_{key}_{x}|{index}", color="primary") for x in sorted(loaded)]
     all_ = split_list(List, cols); fl_ = split_list(all_, rows)
     try: new_ = fl_[index]
     except IndexError: new_, index = fl_[0] if fl_ else [], 0
     nav = []
-    if len(fl_) > 1: nav.append(btn("<", f"uh_{key}_{index-1}", "primary"))
+    if len(fl_) > 1: nav.append(btn("<", f"uh_{key}_{index-1}", "success"))
     nav.append(btn("🏡", "close", "danger"))
-    if len(fl_) > 1: nav.append(btn(">", f"uh_{key}_{index+1}", "primary"))
+    if len(fl_) > 1: nav.append(btn(">", f"uh_{key}_{index+1}", "success"))
     if nav: new_.append(nav)
     return new_
 
