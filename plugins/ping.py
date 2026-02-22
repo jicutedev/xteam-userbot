@@ -1,7 +1,7 @@
 import re
 import time
 import asyncio
-from telethon import TelegramClient, events, Button
+from telethon import TelegramClient, events, Button, types
 from pytgcalls import PyTgCalls
 from xteam import call_py
 from xteam.fns.helper import time_formatter
@@ -16,9 +16,18 @@ from . import (
 )
 from xteam._misc._assistant import callback, in_pattern
 
+def btn(text, data, color="primary", icon=5323714119189145160):
+    style_map = {"success": {"bg_success": True}, "danger": {"bg_danger": True}, "primary": {"bg_primary": True}}
+    selected_style = style_map.get(color.lower(), style_map["primary"])
+    return types.KeyboardButtonCallback(
+        text=text,
+        data=data.encode() if isinstance(data, str) else data,
+        style=types.KeyboardButtonStyle(**selected_style, icon=icon)
+    )
+
 PING_BUTTONS = [
     [
-        Button.inline("🔄 Refresh", data="ping_btn"),
+        btn("🔄 Refresh", "ping_btn", color="primary"),
     ],
 ]
 
@@ -121,3 +130,4 @@ async def callback_ping_handler(ult):
         await ult.answer("Status Bot diperbarui.", alert=False)
     except Exception:
         await ult.answer("Status sudah yang terbaru.", alert=False)
+        
