@@ -1,9 +1,5 @@
 # Ultroid - UserBot
 # Copyright (C) 2021-2023 TeamUltroid
-#
-# This file is a part of < https://github.com/TeamUltroid/Ultroid/ >
-# PLease read the GNU Affero General Public License in
-# <https://www.github.com/TeamUltroid/Ultroid/blob/main/LICENSE/>.
 
 import base64
 import inspect
@@ -13,7 +9,7 @@ from random import choice
 from re import compile as re_compile
 
 from bs4 import BeautifulSoup as bs
-from telethon import Button
+from telethon import Button, types
 from telethon.tl.alltlobjects import LAYER, tlobjects
 from telethon.tl.types import DocumentAttributeAudio as Audio
 from telethon.tl.types import InputWebDocument as wb
@@ -28,15 +24,18 @@ from assistant import *
 from xteam.dB._core import HELP, LIST
 from xteam.fns.tools import cmd_regex_replace
 
-from . import HNDLR, LOGS, OWNER_NAME, asst, get_string, inline_pic, udB, ultroid_cmd, call_back, callback, def_logs, eor, get_string, heroku_logs, in_pattern
+from . import HNDLR, LOGS, OWNER_NAME, asst, get_string, inline_pic, udB, ultroid_cmd, call_back, callback, def_logs, eor, heroku_logs, in_pattern
+
+# --- HELPER WARNA ---
+def btn(text, data, color="primary", icon=5323714119189145160):
+    style_map = {"success": {"bg_success": True}, "danger": {"bg_danger": True}, "primary": {"bg_primary": True}}
+    selected_style = style_map.get(color.lower(), style_map["primary"])
+    return Button.inline(text, data=data.encode() if isinstance(data, str) else data,
+                         style=types.KeyboardButtonStyle(**selected_style, icon=icon))
 
 _main_help_menu = [
-    [
-        Button.inline("🏡 Modules 🏡", data="uh_Official_"),
-    ],
-
+    [btn("🏡 Modules 🏡", "uh_Official_", color="primary")],
 ]
-
 
 @ultroid_cmd(pattern="help( (.*)|$)")
 async def _help(ult):
@@ -83,7 +82,6 @@ async def _help(ult):
                                 file = file_name
                                 break
                     if not file:
-                        # the enter command/plugin name is not found
                         text = f"`{plug}` is not a valid plugin!"
                         best_match = None
                         for _ in compare_strings:
@@ -111,28 +109,18 @@ async def _help(ult):
     else:
         try:
             results = await ult.client.inline_query(asst.me.username, "help")
-        except BotMethodInvalidError:
+            await results[0].click(chat.id, reply_to=ult.reply_to_msg_id, hide_via=True)
+            await ult.delete()
+        except (BotMethodInvalidError, BotResponseTimeoutError, BotInlineDisabledError):
             z = []
             for x in LIST.values():
                 z.extend(x)
             cmd = len(z) + 10
+            menu = _main_help_menu.copy()
             if udB.get_key("MANAGER") and udB.get_key("DUAL_HNDLR") == "/":
-                _main_help_menu[2:3] = [[Button.inline("• Manager Help •", "mngbtn")]]
-            return await ult.reply(
-                get_string("inline_4").format(
-                    len(HELP["Official"]),
-                    len(HELP["Addons"] if "Addons" in HELP else []),
-                    cmd,
-                    parse_mode="html",
-                ),
-                file=inline_pic(),
-                buttons=_main_help_menu,
-            )
-        except BotResponseTimeoutError:
-            return await ult.eor(
-                get_string("help_2").format(HNDLR),
-            )
-        except BotInlineDisabledError:
-            return await ult.eor(get_string("help_3"))
-        await results[0].click(chat.id, reply_to=ult.reply_to_msg_id, hide_via=True)
-        await ult.delete()
+                menu.insert(1, [btn("• Manager Help •", "mngbtn", color="success")])
+            
+            text = get_string("inline_4").format(len(HELP["Official"]), len(HELP.get("Addons", [])), cmd)
+            await asst.send_message(ult.chat_id, text, file=inline_pic(), buttons=menu, reply_to=ult.reply_to_msg_id)
+            await ult.delete()
+            
