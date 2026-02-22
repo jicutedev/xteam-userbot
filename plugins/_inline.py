@@ -102,9 +102,37 @@ async def inline_pasta(event):
     result = await event.builder.article(title="Paste", text="Pasted to Spacebin 🌌", buttons=[[Button.url("SpaceBin", url=link), Button.url("Raw", url=raw)]])
     await event.answer([result])
 
-@callback(re.compile("close_help"))
-async def close_help_func(ult):
-    await ult.delete()
+@callback(data="open", owner=True)
+async def opner(event):
+    z = []
+    for x in LIST.values():
+        z.extend(x)
+    await event.edit(
+        get_string("inline_4").format(
+            OWNER_NAME,
+            len(HELP.get("Official", [])),
+            len(HELP.get("Addons", [])),
+            len(z),
+        ),
+        buttons=_main_help_menu,
+        link_preview=False,
+    )
+
+
+@callback(data="close")
+async def on_plug_in_callback_query_handler(event):
+    if event.sender_id != event.message.reply_to_msg_id:
+        return await event.answer(
+            "Access denied!", 
+            alert=True
+        )
+
+    await event.edit(
+        get_string("inline_5"),
+        buttons=Button.inline("🏡", data="open"),
+    )
+  
+    
 
 @callback("ownr", owner=False)
 async def callback_owner(event):
@@ -167,7 +195,7 @@ async def callback_update_check(event):
     else:
         await event.edit(changelog_str, buttons=upd_buttons, parse_mode="html")
 
-@callback(data="close", owner=True)
+@callback(data="closeit", owner=True)
 async def callback_close(event):
     await asyncio.sleep(1)
     try: await event.delete()
@@ -183,7 +211,7 @@ def page_num(index, key):
     except IndexError: new_, index = fl_[0] if fl_ else [], 0
     nav = []
     if len(fl_) > 1: nav.append(btn("<", f"uh_{key}_{index-1}", "primary"))
-    nav.append(btn("🏡", "close_help", "danger"))
+    nav.append(btn("🏡", "close", "danger"))
     if len(fl_) > 1: nav.append(btn(">", f"uh_{key}_{index+1}", "primary"))
     if nav: new_.append(nav)
     return new_
