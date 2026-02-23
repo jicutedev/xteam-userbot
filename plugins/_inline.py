@@ -228,21 +228,19 @@ def page_num(index, key):
         row_num = (i // cols) + 1
         if row_num == 1:
             color_type = "success"
-        elif row_num in [2, 3, 4]:
-            color_type = "primary"
         else:
             color_type = "primary"
         formatted_buttons.append(btn(f"{emoji} {x} {emoji}", f"uplugin_{key}_{x}|{index}", color=color_type))
     all_rows = split_list(formatted_buttons, cols)
     nav_buttons = []
-    if index > 0:
-        nav_buttons.append(btn("<", f"uh_{key}_{index-1}", color="danger"))
+    back_index = index - 1 if index > 0 else (total_mod - 1) // per_page
+    nav_buttons.append(btn("<", f"uh_{key}_{back_index}", color="danger"))
     nav_buttons.append(btn("🏡", "open", color="danger"))
-    if end < total_mod:
-        nav_buttons.append(btn(">", f"uh_{key}_{index+1}", color="danger"))
+    next_index = index + 1 if end < total_mod else 0
+    nav_buttons.append(btn(">", f"uh_{key}_{next_index}", color="danger"))
     all_rows.append(nav_buttons)
     return all_rows
-    
+       
 
 @callback("closeit")
 async def closet(lol):
