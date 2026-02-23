@@ -120,4 +120,4 @@ async def scheduler_sholat():
             
             await asyncio.sleep(30)
 
-ultroid_bot.loop.create_task(scheduler_sholat())
+#ultroid_bot.loop.create_task(scheduler_sholat())
