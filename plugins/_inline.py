@@ -194,7 +194,8 @@ async def callback_close(event):
     await asyncio.sleep(1)
     try: await event.delete()
     except: pass
-
+      
+""""
 def page_num(index, key):
     rows, cols = udB.get_key("HELP_ROWS") or 5, udB.get_key("HELP_COLUMNS") or 2
     loaded = HELP.get(key, [])
@@ -209,6 +210,49 @@ def page_num(index, key):
     if len(fl_) > 1: nav.append(btn(">", f"uh_{key}_{index+1}", "success"))
     if nav: new_.append(nav)
     return new_
+  """
+
+  def page_num(index, key):
+    rows = udB.get_key("HELP_ROWS") or 4
+    cols = udB.get_key("HELP_COLUMNS") or 2
+    loaded = HELP.get(key, [])
+    emoji = udB.get_key("EMOJI_IN_HELP") or ""
+    
+    modules_list = sorted(loaded)
+    total_mod = len(modules_list)
+    per_page = rows * cols
+    
+    start = index * per_page
+    end = start + per_page
+    current_page_modules = modules_list[start:end]
+    
+    formatted_buttons = []
+    for i, x in enumerate(current_page_modules):
+        row_num = (i // cols) + 1
+        
+        if row_num == 1:
+            color_type = "success"
+        elif row_num in [2, 3, 4]:
+            color_type = "primary"
+        else:
+            color_type = "primary"
+            
+        formatted_buttons.append(btn(f"{emoji} {x} {emoji}", f"uplugin_{key}_{x}|{index}", color=color_type))
+
+    all_rows = split_list(formatted_buttons, cols)
+
+    nav_buttons = []
+    if index > 0:
+        nav_buttons.append(btn("<", f"uh_{key}_{index-1}", color="danger"))
+    
+    nav_buttons.append(btn("🏡", "open", color="danger"))
+    
+    if end < total_mod:
+        nav_buttons.append(btn(">", f"uh_{key}_{index+1}", color="danger"))
+
+    all_rows.append(nav_buttons)
+    return all_rows
+    
 
 @callback("closeit")
 async def closet(lol):
