@@ -43,10 +43,7 @@ virtualenv -p /usr/bin/python3 venv
 ```
 ✨ Install the requirements:
 ```console
-chmod +x installer.sh
-```
-```console
-./installer.sh
+pip3 install -U -r requirements.txt
 ```
 
 ✨ Fill your 
