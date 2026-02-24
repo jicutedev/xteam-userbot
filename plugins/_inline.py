@@ -78,28 +78,30 @@ async def inline_ultd_help(event):
         result = await event.builder.article(title="Ultroid Help Menu", text=text, buttons=_main_help_menu)
     await event.answer([result], private=True, cache_time=300, gallery=True)
 
-@in_pattern("helper", owner=False)
-async def inline_helper(ult):
-    key = "Official"; count = 0
-    text = get_string("inline_4", key).format(len(HELP.get("Official", [])), len(HELP.get("Addons", [])), len(key), PREFIX)
-    result = await ult.builder.article(title="Menu Help", text=text, buttons=page_num(count, key))
-    await ult.answer([result], cache_time=0)
 
 @in_pattern("help", owner=False)
 async def inline_help(ult):
-    key = "Official"; count = 0  
-    total_modules = len(HELP.get("Official", [])) + len(HELP.get("Addons", []))
-    p_display = PREFIX if PREFIX not in [None, "NO_HNDLR", ""] else "None"
-    text = get_string("inline_4", key).format(p_display, total_modules) 
-    result = await ult.builder.article(title="Menu Help", text=text, buttons=page_num(count, key))
+    key = "Official"
+    count = 0  
+    total_modules = sum(len(v) for v in HELP.values())
+    prefix = PREFIX if PREFIX not in [None, "NO_HNDLR", ""] else "None"
+    text = get_string("inline_4", key).format(prefix, total_modules) 
+    
+    if inline_pic():
+        result = await ult.builder.photo(
+            file=inline_pic(),
+            text=text,
+            buttons=page_num(count, key),
+        )
+    else:
+        result = await ult.builder.article(
+            title="Menu Help",
+            text=text,
+            buttons=page_num(count, key)
+        )
+        
     await ult.answer([result], cache_time=0)
-
-@in_pattern("pasta", owner=True)
-async def inline_pasta(event):
-    ok = event.text.split("-")[1]
-    link, raw = f"https://spaceb.in/{ok}", f"https://spaceb.in/api/v1/documents/{ok}/raw"
-    result = await event.builder.article(title="Paste", text="Pasted to Spacebin 🌌", buttons=[[Button.url("SpaceBin", url=link), Button.url("Raw", url=raw)]])
-    await event.answer([result])
+    
 
 @callback(data="open", owner=True)
 async def opner(event):
@@ -125,8 +127,7 @@ async def on_plug_in_callback_query_handler(event):
         buttons=[[btn("🏡", "open", color="primary")]]
     )
     
-  
-   
+    
 
 @callback("ownr", owner=False)
 async def callback_owner(event):
