@@ -235,10 +235,10 @@ def page_num(index, key):
     all_rows = split_list(formatted_buttons, cols)
     nav_buttons = []
     back_index = index - 1 if index > 0 else (total_mod - 1) // per_page
-    nav_buttons.append(btn("<", f"uh_{key}_{back_index}", color="danger"))
+    nav_buttons.append(btn("<", f"uh_{key}_{back_index}", color="primary"))
     nav_buttons.append(btn("🏡", "open", color="danger"))
     next_index = index + 1 if end < total_mod else 0
-    nav_buttons.append(btn(">", f"uh_{key}_{next_index}", color="danger"))
+    nav_buttons.append(btn(">", f"uh_{key}_{next_index}", color="primary"))
     all_rows.append(nav_buttons)
     return all_rows
        
