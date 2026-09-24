@@ -354,7 +354,7 @@ async def quott_(event):
 from . import ultroid_cmd, eor, get_string
 from Telethon.errors import YouBlockedUserError
 
-@ultroid_cmd(pattern="q(?:\s+(.*))?")
+@ultroid_cmd(pattern="q( (.*)|$)", manager=True, allow_pm=True)
 async def quotly_plugin(e):
     reply = await e.get_reply_message()
     if not reply:
