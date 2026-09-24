@@ -288,7 +288,7 @@ async def wall(event):
     await nn.delete()
 
 
-@ultroid_cmd(pattern="q( (.*)|$)", manager=True, allow_pm=True)
+@ultroid_cmd(pattern="Q( (.*)|$)", manager=True, allow_pm=True)
 async def quott_(event):
     match = event.pattern_match.group(1).strip()
     if not event.is_reply:
@@ -349,3 +349,42 @@ async def quott_(event):
     os.remove(file)
     await msg.delete()
     return message
+
+
+from . import ultroid_cmd, eor, get_string
+from Telethon.errors import YouBlockedUserError
+
+@ultroid_cmd(pattern="q(?:\s+(.*))?")
+async def quotly_plugin(e):
+    reply = await e.get_reply_message()
+    if not reply:
+        return await eor(e, "`Balas ke pesan yang ingin dikutip!`")
+    
+    args = e.pattern_match.group(1) or ""
+    xx = await eor(e, "`Mengelempar pesan ke @QuotLyBot...`")
+    
+    bot = "@QuotLyBot"
+    async with e.client.conversation(bot) as conv:
+        try:
+            # Mengirim pesan yang dibalas ke QuotLyBot dengan parameter tambahan jika ada
+            text_to_send = f"/q {args}".strip() if args else "/q"
+            
+            # Jika user membalas pesan, kita teruskan pesan tersebut ke bot
+            msg = await e.client.forward_messages(bot, reply)
+            if args:
+                await conv.send_message(f"/q {args}")
+            
+            response = await conv.get_response()
+            await e.client.send_read_acknowledge(conv.chat_id)
+            
+            if response.text and "Try again" in response.text:
+                return await xx.edit("`Gagal membuat kutipan. Coba lagi nanti.`")
+                
+            await e.client.send_message(e.chat_id, response, reply_to=reply.id)
+            await xx.delete()
+            
+        except YouBlockedUserError:
+            await xx.edit("`Buka blokir @QuotLyBot terlebih dahulu!`")
+        except Exception as err:
+            await xx.edit(f"`Terjadi kesalahan:` `{str(err)}`")
+            
