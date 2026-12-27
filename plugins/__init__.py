@@ -47,7 +47,7 @@ ntgcalls = NTgCalls()
 udB: Database
 Redis = udB.get_key
 con = TgConverter
-quotly = Quotly()
+
 
 OWNER_NAME = getattr(ultroid_bot, 'full_name', 'Owner')
 OWNER_ID = getattr(ultroid_bot, 'uid', 0)
@@ -56,26 +56,35 @@ LOG_CHANNEL = udB.get_key("LOG_CHANNEL")
 
 # DEFINISI FUNGSI BARU DENGAN DUA PARAMETER
 
+from aiohttp import ContentTypeError
+from xteam import udB
+
+
+class Quotly:
+    _API = "https://quote.yuri.ly/generate"
+
+    async def _format_quote(self, message, reply=None, sender=None):
+        # pindahkan helper _format_quote lama ke sini
+        ...
 
     async def create_quotly(
         self,
         event,
-        url="https://quote.yuri.ly/generate",
+        url=_API,
         reply={},
         bg=None,
         sender=None,
         file_name="quote.webp",
     ):
-        """Create quotely's quote."""
         if not isinstance(event, list):
             event = [event]
-        from .. import udB
 
         custom_api = udB.get_key("OQAPI")
         if custom_api:
             url = custom_api
         if not bg:
             bg = "#1b1429"
+
         content = {
             "type": "quote",
             "format": "webp",
@@ -91,23 +100,26 @@ LOG_CHANNEL = udB.get_key("LOG_CHANNEL")
         try:
             request = await async_searcher(url, post=True, json=content, re_json=True)
         except ContentTypeError as er:
-            fallback_url = getattr(self, "_API", None)
-            if fallback_url and url != fallback_url:
+            if url != self._API:
                 return await self.create_quotly(
                     event,
-                    url=fallback_url,
+                    url=self._API,
                     bg=bg,
                     sender=sender,
                     reply=reply,
                     file_name=file_name,
                 )
             raise er
+
         if request.get("ok"):
             with open(file_name, "wb") as file:
                 image = base64.decodebytes(request["result"]["image"].encode("utf-8"))
                 file.write(image)
             return file_name
         raise Exception(str(request))
+
+
+quotly = Quotly()
 
 
 def format_message_text(uptime, branch_info):
