@@ -1,43 +1,70 @@
-import inspect
-from xteam.vcbot import *
+import os
+from pytgcalls import PyTgCalls
+from pytgcalls.types import MediaStream
+from telethon.tl.functions.channels import GetFullChannelRequest
+from telethon.tl.functions.messages import GetFullChatRequest
+from telethon.tl.types import Channel, Chat
 from . import ultroid_cmd, eor as edit_or_reply, eod as edit_delete
 
+_MAIN_VC = {}
 
-async def _call_vc_helper(names, event, *args, **kwargs):
-    for name in names:
-        fn = globals().get(name)
-        if callable(fn):
-            sig = inspect.signature(fn)
-            params = list(sig.parameters.values())
-            if len(params) == 0:
-                res = fn()
-            elif len(params) == 1:
-                res = fn(event.chat_id)
-            else:
-                res = fn(event, *args, **kwargs)
-            return await res if inspect.isawaitable(res) else res
-    raise AttributeError(f"Tidak ditemukan helper VC di xteam.vcbot: {names}")
+
+async def _has_active_call(event):
+    entity = await event.get_chat()
+    if entity is None:
+        entity = await event.client.get_entity(event.chat_id)
+
+    if isinstance(entity, Channel):
+        peer = await event.client.get_input_entity(entity)
+        full = await event.client(GetFullChannelRequest(channel=peer))
+    elif isinstance(entity, Chat):
+        full = await event.client(GetFullChatRequest(chat_id=entity.id))
+    else:
+        return False
+
+    return getattr(full.full_chat, "call", None) is not None
+
+
+async def _get_main_vc(client):
+    key = id(client)
+    if key in _MAIN_VC:
+        return _MAIN_VC[key]
+
+    vc = PyTgCalls(client)
+    await vc.start()
+    _MAIN_VC[key] = vc
+    return vc
 
 
 @ultroid_cmd(pattern="joinvc", group_only=True)
 async def join_voice_chat(event):
     try:
-        await _call_vc_helper(
-            ["join_vc", "join_group_call", "vc_join", "start_vc"],
-            event,
-        )
-        await edit_or_reply(event, "**Berhasil bergabung ke Voice Chat!**")
+        if not await _has_active_call(event):
+            return await edit_delete(
+                event, "**Tidak ada Voice Chat yang aktif di grup ini.**", time=10
+            )
+
+        media = "silence.mp3"
+        if not os.path.exists(media):
+            return await edit_delete(
+                event, "**File `silence.mp3` belum ada di folder kerja.**", time=15
+            )
+
+        vc = await _get_main_vc(event.client)
+        await vc.play(event.chat_id, MediaStream(media))
+        await edit_or_reply(event, "**Berhasil bergabung ke Voice Chat (akun utama)!**")
     except Exception as e:
         await edit_delete(event, f"**Gagal bergabung ke VC :** `{e}`", time=20)
 
 
 @ultroid_cmd(pattern="leavevc", group_only=True)
 async def leave_voice_chat(event):
+    vc = _MAIN_VC.get(id(event.client))
+    if vc is None:
+        return await edit_delete(event, "**VC akun utama belum aktif.**", time=10)
+
     try:
-        await _call_vc_helper(
-            ["leave_vc", "leave_group_call", "vc_leave", "stop_vc"],
-            event,
-        )
+        await vc.leave_call(event.chat_id)
         await edit_or_reply(event, "**Meninggalkan Voice Chat.**")
     except Exception as e:
         await edit_delete(event, f"**Gagal Keluar:** `{e}`", time=10)
