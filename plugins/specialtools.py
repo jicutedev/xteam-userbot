@@ -51,7 +51,7 @@ from . import (
     eod,
     get_string,
     mediainfo,
-    quotly,
+    create_quotly,
     ultroid_bot,
     ultroid_cmd,
     uploader,
