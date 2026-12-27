@@ -44,7 +44,7 @@ async def join_voice_chat(event):
                 event, "**Tidak ada Voice Chat yang aktif di grup ini.**", time=10
             )
 
-        media = "silence.mp3"
+        media = os.path.join(os.getcwd(), "silence.mp3")
         if not os.path.exists(media):
             return await edit_delete(
                 event, "**File `silence.mp3` belum ada di folder kerja.**", time=15
