@@ -89,14 +89,58 @@ class Quotly:
 
         messages = []
         for message in events:
-            formatted = await self._format_quote(
-                message, reply=reply_msg, sender=sender
-            )
+            formatted = None
+            try:
+                formatted = await self._format_quote(
+                    message, reply=reply_msg, sender=sender
+                )
+            except Exception as err:
+                print(f"[quotly] _format_quote error: {err}")
+
             if formatted:
                 messages.append(formatted)
+                continue
+
+            u = sender
+            if u is None and hasattr(message, "get_sender"):
+                try:
+                    u = await message.get_sender()
+                except Exception:
+                    u = None
+
+            first = getattr(u, "first_name", "") or ""
+            last = getattr(u, "last_name", "") or ""
+            name = (
+                f"{first} {last}".strip()
+                or getattr(u, "username", None)
+                or "User"
+            )
+            text = (
+                getattr(message, "raw_text", None)
+                or getattr(message, "text", None)
+                or ""
+            )
+            if not text and getattr(message, "media", None):
+                text = "[media]"
+
+            if text:
+                messages.append(
+                    {
+                        "entities": [],
+                        "chatId": getattr(u, "id", 0) or 0,
+                        "avatar": True,
+                        "from": {
+                            "id": getattr(u, "id", 0) or 0,
+                            "name": name,
+                            "username": getattr(u, "username", "") or "",
+                            "photo": {"url": ""},
+                        },
+                        "text": text,
+                    }
+                )
 
         if not messages:
-            raise ValueError("Payload messages kosong setelah _format_quote.")
+            raise ValueError("Pesan yang di-reply kosong (tidak ada teks maupun media).")
 
         custom_api = udB.get_key("OQAPI")
         target_url = custom_api or url or self._API
