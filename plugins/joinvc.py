@@ -1,3 +1,5 @@
+import json
+import random
 from xteam.vcbot import *
 from . import ultroid_cmd, eor as edit_or_reply, eod as edit_delete
 from telethon.errors.rpcerrorlist import UserAlreadyParticipantError
@@ -7,8 +9,17 @@ from telethon.tl.functions.phone import JoinGroupCallRequest, LeaveGroupCallRequ
 from telethon.tl.types import Channel, Chat, DataJSON, InputGroupCall
 
 
+def _build_params(ssrc: int) -> DataJSON:
+    payload = {
+        "ufrag": "",
+        "pwd": "",
+        "fingerprints": [],
+        "ssrc": ssrc,
+    }
+    return DataJSON(data=json.dumps(payload))
+
+
 async def _get_group_call(event):
-    """Ambil entity, InputPeer, dan InputGroupCall untuk Chat maupun Channel."""
     entity = await event.get_chat()
     if entity is None:
         entity = await event.client.get_entity(event.chat_id)
@@ -42,19 +53,26 @@ async def join_voice_chat(event):
                 event, "**Tidak ada Voice Chat yang aktif di grup ini.**", time=10
             )
 
-        # params wajib DataJSON; SDP dummy sering ditolak server TG jika tanpa engine WebRTC/tgcalls
-        params = DataJSON(data='{"ufrag":"","pwd":"","fingerprints":[],"ssrc":0}')
+        last_err = None
+        for _ in range(3):
+            ssrc = random.randint(10000000, 2147483647)
+            try:
+                await event.client(
+                    JoinGroupCallRequest(
+                        call=group_call,
+                        join_as=input_peer,
+                        params=_build_params(ssrc),
+                        muted=True,
+                        video_stopped=True,
+                    )
+                )
+                return await edit_or_reply(event, "**Berhasil bergabung ke Voice Chat!**")
+            except Exception as e:
+                last_err = e
+                if "SSRC" not in str(e).upper():
+                    raise
 
-        await event.client(
-            JoinGroupCallRequest(
-                call=group_call,
-                join_as=input_peer,
-                params=params,
-                muted=True,
-                video_stopped=True,
-            )
-        )
-        await edit_or_reply(event, "**Berhasil bergabung ke Voice Chat!**")
+        raise last_err
 
     except UserAlreadyParticipantError:
         await edit_delete(event, "**Akun sudah berada di Obrolan Suara.**", time=10)
