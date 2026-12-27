@@ -55,6 +55,61 @@ OWNER_USERNAME = getattr(ultroid_bot, 'username', None) or (ultroid_bot.me.usern
 LOG_CHANNEL = udB.get_key("LOG_CHANNEL")
 
 # DEFINISI FUNGSI BARU DENGAN DUA PARAMETER
+
+
+    async def create_quotly(
+        self,
+        event,
+        url="https://quote.yuri.ly/generate",
+        reply={},
+        bg=None,
+        sender=None,
+        file_name="quote.webp",
+    ):
+        """Create quotely's quote."""
+        if not isinstance(event, list):
+            event = [event]
+        from .. import udB
+
+        custom_api = udB.get_key("OQAPI")
+        if custom_api:
+            url = custom_api
+        if not bg:
+            bg = "#1b1429"
+        content = {
+            "type": "quote",
+            "format": "webp",
+            "backgroundColor": bg,
+            "width": 512,
+            "height": 768,
+            "scale": 2,
+            "messages": [
+                await self._format_quote(message, reply=reply, sender=sender)
+                for message in event
+            ],
+        }
+        try:
+            request = await async_searcher(url, post=True, json=content, re_json=True)
+        except ContentTypeError as er:
+            fallback_url = getattr(self, "_API", None)
+            if fallback_url and url != fallback_url:
+                return await self.create_quotly(
+                    event,
+                    url=fallback_url,
+                    bg=bg,
+                    sender=sender,
+                    reply=reply,
+                    file_name=file_name,
+                )
+            raise er
+        if request.get("ok"):
+            with open(file_name, "wb") as file:
+                image = base64.decodebytes(request["result"]["image"].encode("utf-8"))
+                file.write(image)
+            return file_name
+        raise Exception(str(request))
+
+
 def format_message_text(uptime, branch_info):
     return f"<blockquote><b>✰ xᴛᴇᴀᴍ ᴜʀʙᴏᴛ ɪꜱ ᴀʟɪᴠᴇ ✰</b></blockquote>\n" \
                        f"✵ Owner : <a href='https://t.me/{OWNER_USERNAME}'>{OWNER_NAME}</a>\n" \
