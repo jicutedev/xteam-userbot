@@ -1,82 +1,48 @@
 import os
-from pathlib import Path
 from pytgcalls import PyTgCalls
 from pytgcalls.types import MediaStream
-from telethon import TelegramClient
-from telethon.sessions import SQLiteSession, StringSession
 from telethon.tl.functions.channels import GetFullChannelRequest
 from telethon.tl.functions.messages import GetFullChatRequest
 from telethon.tl.types import Channel, Chat
 from . import ultroid_cmd, eor as edit_or_reply, eod as edit_delete
 
-_VC_STATE = {"tg": None, "vc": None}
+_MAIN_VC = {}
 
 
-def _is_valid_string_session(val) -> bool:
-    if not isinstance(val, str):
-        return False
-    s = val.strip()
-    if len(s) < 100 or any(ch.isspace() for ch in s):
-        return False
+class _TelethonModuleClient:
+    __module__ = "telethon"
+
+    def __init__(self, inner):
+        self._inner = inner
+
+    def __getattr__(self, name):
+        return getattr(self._inner, name)
+
+    def __setattr__(self, name, value):
+        if name == "_inner":
+            super().__setattr__(name, value)
+        else:
+            setattr(self._inner, name, value)
+
+
+def _pick_main_client(event):
+    if getattr(event, "client", None) is not None:
+        return event.client
     try:
-        StringSession(s)
-        return True
+        import multi_client as mc
+        for attr in ("ultroid_bot", "client", "main_client", "bot"):
+            obj = getattr(mc, attr, None)
+            if obj is not None:
+                return obj
+        clients = getattr(mc, "clients", None)
+        if isinstance(clients, (list, tuple)) and clients:
+            return clients[0]
     except Exception:
-        return False
-
-
-def _build_session_source(event):
-    for key in ("VC_SESSION", "STRING_SESSION", "SESSION", "ULTROID_SESSION"):
-        val = os.environ.get(key, "").strip()
-        if _is_valid_string_session(val):
-            return StringSession(val)
-
-    base = Path.cwd()
-    for name in ("ultroid.session", "xteam.session", "main.session", "userbot.session"):
-        p = base / name
-        if p.exists() and p.is_file():
-            return SQLiteSession(str(p))
-
-    sess = getattr(getattr(event, "client", None), "session", None)
-    filename = getattr(sess, "filename", None)
-    if isinstance(filename, str) and filename and os.path.exists(filename):
-        return SQLiteSession(filename)
-
+        pass
     return None
 
 
-async def _get_vc_client(event):
-    if _VC_STATE["vc"] is not None:
-        return _VC_STATE["vc"]
-
-    session_src = _build_session_source(event)
-    if session_src is None:
-        raise RuntimeError(
-            "Tidak ada StringSession valid maupun file .session yang bisa dipakai untuk PyTgCalls."
-        )
-
-    api_id = os.environ.get("API_ID") or getattr(getattr(event, "client", None), "api_id", None)
-    api_hash = os.environ.get("API_HASH") or getattr(getattr(event, "client", None), "api_hash", None)
-    if not api_id or not api_hash:
-        raise RuntimeError("API_ID atau API_HASH tidak ditemukan.")
-
-    tg = TelegramClient(session_src, int(api_id), str(api_hash))
-    await tg.connect()
-
-    try:
-        vc = PyTgCalls(tg)
-        await vc.start()
-    except Exception:
-        await tg.disconnect()
-        raise
-
-    _VC_STATE["tg"] = tg
-    _VC_STATE["vc"] = vc
-    return vc
-
-
-async def _has_active_call(event):
-    client = event.client
+async def _has_active_call(client, event):
     entity = await event.get_chat()
     if entity is None:
         entity = await client.get_entity(event.chat_id)
@@ -92,10 +58,28 @@ async def _has_active_call(event):
     return getattr(full.full_chat, "call", None) is not None
 
 
+async def _get_main_vc(raw_client):
+    key = id(raw_client)
+    if key in _MAIN_VC:
+        return _MAIN_VC[key]
+
+    pkg = str(getattr(raw_client.__class__, "__module__", "")).split(".")[0]
+    adapted = raw_client if pkg in ("telethon", "pyrogram", "hydrogram") else _TelethonModuleClient(raw_client)
+
+    vc = PyTgCalls(adapted)
+    await vc.start()
+    _MAIN_VC[key] = vc
+    return vc
+
+
 @ultroid_cmd(pattern="joinvc", group_only=True)
 async def join_voice_chat(event):
     try:
-        if not await _has_active_call(event):
+        raw_client = _pick_main_client(event)
+        if raw_client is None:
+            return await edit_delete(event, "**Client akun utama tidak ditemukan.**", time=15)
+
+        if not await _has_active_call(raw_client, event):
             return await edit_delete(
                 event, "**Tidak ada Voice Chat yang aktif di grup ini.**", time=10
             )
@@ -106,7 +90,7 @@ async def join_voice_chat(event):
                 event, "**File `silence.mp3` belum ada di folder kerja.**", time=15
             )
 
-        vc = await _get_vc_client(event)
+        vc = await _get_main_vc(raw_client)
         await vc.play(event.chat_id, MediaStream(media))
         await edit_or_reply(event, "**Berhasil bergabung ke Voice Chat (akun utama)!**")
     except Exception as e:
@@ -115,7 +99,8 @@ async def join_voice_chat(event):
 
 @ultroid_cmd(pattern="leavevc", group_only=True)
 async def leave_voice_chat(event):
-    vc = _VC_STATE.get("vc")
+    raw_client = _pick_main_client(event)
+    vc = _MAIN_VC.get(id(raw_client)) if raw_client is not None else None
     if vc is None:
         return await edit_delete(event, "**VC akun utama belum aktif.**", time=10)
 
