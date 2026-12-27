@@ -56,66 +56,87 @@ LOG_CHANNEL = udB.get_key("LOG_CHANNEL")
 
 # DEFINISI FUNGSI BARU DENGAN DUA PARAMETER
 
+import base64
 from aiohttp import ContentTypeError
-from xteam import udB
 
 
 class Quotly:
     _API = "https://quote.yuri.ly/generate"
 
     async def _format_quote(self, message, reply=None, sender=None):
-        # pindahkan helper _format_quote lama ke sini
+        # Pakai implementasi _format_quote yang sudah ada di repo kamu
         ...
 
     async def create_quotly(
         self,
         event,
         url=_API,
-        reply={},
+        reply=None,
         bg=None,
         sender=None,
         file_name="quote.webp",
+        _retried=False,
     ):
-        if not isinstance(event, list):
-            event = [event]
+        if isinstance(event, list):
+            events = [m for m in event if m is not None]
+        else:
+            events = [event] if event is not None else []
+
+        if not events:
+            raise ValueError("Tidak ada pesan untuk di-quote.")
+
+        reply_msg = reply if reply else None
+
+        messages = []
+        for message in events:
+            formatted = await self._format_quote(
+                message, reply=reply_msg, sender=sender
+            )
+            if formatted:
+                messages.append(formatted)
+
+        if not messages:
+            raise ValueError("Payload messages kosong setelah _format_quote.")
 
         custom_api = udB.get_key("OQAPI")
-        if custom_api:
-            url = custom_api
-        if not bg:
-            bg = "#1b1429"
+        target_url = custom_api or url or self._API
+        bg_color = bg or "#1b1429"
 
         content = {
             "type": "quote",
             "format": "webp",
-            "backgroundColor": bg,
+            "backgroundColor": bg_color,
             "width": 512,
             "height": 768,
             "scale": 2,
-            "messages": [
-                await self._format_quote(message, reply=reply, sender=sender)
-                for message in event
-            ],
+            "messages": messages,
         }
+
         try:
-            request = await async_searcher(url, post=True, json=content, re_json=True)
+            request = await async_searcher(
+                target_url, post=True, json=content, re_json=True
+            )
         except ContentTypeError as er:
-            if url != self._API:
+            if not _retried and target_url != self._API:
                 return await self.create_quotly(
-                    event,
+                    events,
                     url=self._API,
-                    bg=bg,
+                    reply=reply_msg,
+                    bg=bg_color,
                     sender=sender,
-                    reply=reply,
                     file_name=file_name,
+                    _retried=True,
                 )
             raise er
 
-        if request.get("ok"):
+        if isinstance(request, dict) and request.get("ok"):
+            image_b64 = request.get("result", {}).get("image")
+            if not image_b64:
+                raise Exception(f"Respons tanpa image: {request}")
             with open(file_name, "wb") as file:
-                image = base64.decodebytes(request["result"]["image"].encode("utf-8"))
-                file.write(image)
+                file.write(base64.decodebytes(image_b64.encode("utf-8")))
             return file_name
+
         raise Exception(str(request))
 
 
