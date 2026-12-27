@@ -1,8 +1,9 @@
 import os
+from pathlib import Path
 from pytgcalls import PyTgCalls
 from pytgcalls.types import MediaStream
 from telethon import TelegramClient
-from telethon.sessions import StringSession
+from telethon.sessions import SQLiteSession, StringSession
 from telethon.tl.functions.channels import GetFullChannelRequest
 from telethon.tl.functions.messages import GetFullChatRequest
 from telethon.tl.types import Channel, Chat
@@ -11,46 +12,63 @@ from . import ultroid_cmd, eor as edit_or_reply, eod as edit_delete
 _VC_STATE = {"tg": None, "vc": None}
 
 
-def _get_session_credentials(event):
-    session_str = (
-        os.environ.get("SESSION")
-        or os.environ.get("STRING_SESSION")
-        or os.environ.get("ULTROID_SESSION")
-        or ""
-    ).strip()
-    api_id = os.environ.get("API_ID") or getattr(getattr(event, "client", None), "api_id", None)
-    api_hash = os.environ.get("API_HASH") or getattr(getattr(event, "client", None), "api_hash", None)
+def _is_valid_string_session(val) -> bool:
+    if not isinstance(val, str):
+        return False
+    s = val.strip()
+    if len(s) < 100 or any(ch.isspace() for ch in s):
+        return False
+    try:
+        StringSession(s)
+        return True
+    except Exception:
+        return False
 
-    if not session_str:
-        src = getattr(event, "client", None)
-        sess = getattr(src, "session", None)
-        save_fn = getattr(sess, "save", None)
-        if callable(save_fn):
-            try:
-                saved = save_fn()
-                if isinstance(saved, str) and len(saved) > 50:
-                    session_str = saved
-            except Exception:
-                pass
 
-    return session_str, api_id, api_hash
+def _build_session_source(event):
+    for key in ("VC_SESSION", "STRING_SESSION", "SESSION", "ULTROID_SESSION"):
+        val = os.environ.get(key, "").strip()
+        if _is_valid_string_session(val):
+            return StringSession(val)
+
+    base = Path.cwd()
+    for name in ("ultroid.session", "xteam.session", "main.session", "userbot.session"):
+        p = base / name
+        if p.exists() and p.is_file():
+            return SQLiteSession(str(p))
+
+    sess = getattr(getattr(event, "client", None), "session", None)
+    filename = getattr(sess, "filename", None)
+    if isinstance(filename, str) and filename and os.path.exists(filename):
+        return SQLiteSession(filename)
+
+    return None
 
 
 async def _get_vc_client(event):
     if _VC_STATE["vc"] is not None:
         return _VC_STATE["vc"]
 
-    session_str, api_id, api_hash = _get_session_credentials(event)
-    if not session_str or not api_id or not api_hash:
+    session_src = _build_session_source(event)
+    if session_src is None:
         raise RuntimeError(
-            "SESSION/API_ID/API_HASH tidak tersedia untuk membuat TelegramClient murni bagi PyTgCalls."
+            "Tidak ada StringSession valid maupun file .session yang bisa dipakai untuk PyTgCalls."
         )
 
-    tg = TelegramClient(StringSession(session_str), int(api_id), str(api_hash))
+    api_id = os.environ.get("API_ID") or getattr(getattr(event, "client", None), "api_id", None)
+    api_hash = os.environ.get("API_HASH") or getattr(getattr(event, "client", None), "api_hash", None)
+    if not api_id or not api_hash:
+        raise RuntimeError("API_ID atau API_HASH tidak ditemukan.")
+
+    tg = TelegramClient(session_src, int(api_id), str(api_hash))
     await tg.connect()
 
-    vc = PyTgCalls(tg)
-    await vc.start()
+    try:
+        vc = PyTgCalls(tg)
+        await vc.start()
+    except Exception:
+        await tg.disconnect()
+        raise
 
     _VC_STATE["tg"] = tg
     _VC_STATE["vc"] = vc
