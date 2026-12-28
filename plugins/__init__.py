@@ -379,3 +379,65 @@ ATRA_COL = [
     "Moccasin",
     "PowderBlue",
 ]
+
+
+import asyncio
+from collections import deque
+from pytgcalls import PyTgCalls
+
+
+class _TelethonModuleClient:
+    __module__ = "telethon"
+
+    def __init__(self, inner):
+        self._inner = inner
+
+    def __getattr__(self, name):
+        return getattr(self._inner, name)
+
+    def __setattr__(self, name, value):
+        if name == "_inner":
+            super().__setattr__(name, value)
+        else:
+            setattr(self._inner, name, value)
+
+
+_MAIN_VC = {"client_id": None, "vc": None}
+_MAIN_LOCKS = {}
+_MAIN_QUEUES = {}
+_MAIN_CURRENT = {}
+
+
+def _adapt_client(raw_client):
+    pkg = str(getattr(raw_client.__class__, "__module__", "")).split(".")[0]
+    if pkg in ("telethon", "pyrogram", "hydrogram"):
+        return raw_client
+    return _TelethonModuleClient(raw_client)
+
+
+async def get_main_vc(raw_client):
+    cid = id(raw_client)
+    if _MAIN_VC["vc"] is not None and _MAIN_VC["client_id"] == cid:
+        return _MAIN_VC["vc"]
+
+    vc = PyTgCalls(_adapt_client(raw_client))
+    await vc.start()
+    _MAIN_VC["client_id"] = cid
+    _MAIN_VC["vc"] = vc
+    return vc
+
+
+def get_chat_lock(chat_id: int) -> asyncio.Lock:
+    lock = _MAIN_LOCKS.get(chat_id)
+    if lock is None:
+        lock = asyncio.Lock()
+        _MAIN_LOCKS[chat_id] = lock
+    return lock
+
+
+def get_queue(chat_id: int) -> deque:
+    q = _MAIN_QUEUES.get(chat_id)
+    if q is None:
+        q = deque()
+        _MAIN_QUEUES[chat_id] = q
+    return q
