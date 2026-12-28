@@ -1,70 +1,77 @@
+import asyncio
 import base64
 import contextlib
-import asyncio
-import os
-import time
 import datetime
-import requests
+import os
 import re
-from random import choice
+import time
+from collections import deque
 from platform import python_version as pyver
+from random import choice
 
+import requests
+from aiohttp import ContentTypeError
+from git import Repo
+from ntgcalls import NTgCalls
+from pyrogram import __version__ as pver
+from pytgcalls import PyTgCalls, __version__ as pytver
+from telegram import __version__ as lver
 from telethon import Button, events, __version__ as tver
-from telethon.tl import functions, types
 from telethon.errors import (
     ChannelInvalidError,
     ChannelPrivateError,
     ChannelPublicGroupNaError,
 )
+from telethon.tl import functions, types
 from telethon.tl.functions.channels import GetFullChannelRequest
-from telethon.tl.functions.messages import GetFullChatRequest
-from telethon.tl.functions.messages import ImportChatInviteRequest as Get
+from telethon.tl.functions.messages import (
+    GetFullChatRequest,
+    ImportChatInviteRequest as Get,
+)
 from telethon.tl.types import MessageEntityMentionName
 
-from pyrogram import __version__ as pver
-from telegram import __version__ as lver
-from pytgcalls import __version__ as pytver
-from ntgcalls import NTgCalls
-from git import Repo
-
-from xteam import udB, asst, ultroid_bot
+from strings import get_help, get_string
+from xteam import asst, udB, ultroid_bot
 from xteam._misc._assistant import asst_cmd, callback, in_pattern
 from xteam._misc._decorators import ultroid_cmd
+from xteam._misc._supporter import CMD_HNDLR, Config
 from xteam._misc._wrappers import eod, eor
-from xteam.dB import DEVLIST as devs, ULTROID_IMAGES, ALIVE_TEXT, ALIVE_NAME, QUOTES, stickers
+from xteam.dB import (
+    ALIVE_NAME,
+    ALIVE_TEXT,
+    DEVLIST as devs,
+    QUOTES,
+    ULTROID_IMAGES,
+    stickers,
+)
 from xteam.fns.helper import *
 from xteam.fns.misc import *
 from xteam.fns.tools import *
 from xteam.startup._database import _BaseDatabase as Database
 from xteam.version import __version__, ultroid_version
-from strings import get_help, get_string
-from xteam._misc._supporter import CMD_HNDLR, Config
 
-BOT_NAME = getattr(asst, 'full_name', 'Assistant')
-BOT_USERNAME = getattr(asst, 'username', None) or (asst.me.username if hasattr(asst, 'me') and asst.me else None)
+BOT_NAME = getattr(asst, "full_name", "Assistant")
+BOT_USERNAME = getattr(asst, "username", None) or (
+    asst.me.username if hasattr(asst, "me") and asst.me else None
+)
 
 ntgcalls = NTgCalls()
 udB: Database
 Redis = udB.get_key
 con = TgConverter
 
-
-OWNER_NAME = getattr(ultroid_bot, 'full_name', 'Owner')
-OWNER_ID = getattr(ultroid_bot, 'uid', 0)
-OWNER_USERNAME = getattr(ultroid_bot, 'username', None) or (ultroid_bot.me.username if hasattr(ultroid_bot, 'me') and ultroid_bot.me else None)
+OWNER_NAME = getattr(ultroid_bot, "full_name", "Owner")
+OWNER_ID = getattr(ultroid_bot, "uid", 0)
+OWNER_USERNAME = getattr(ultroid_bot, "username", None) or (
+    ultroid_bot.me.username if hasattr(ultroid_bot, "me") and ultroid_bot.me else None
+)
 LOG_CHANNEL = udB.get_key("LOG_CHANNEL")
-
-# DEFINISI FUNGSI BARU DENGAN DUA PARAMETER
-
-import base64
-from aiohttp import ContentTypeError
 
 
 class Quotly:
     _API = "https://quote.yuri.ly/generate"
 
     async def _format_quote(self, message, reply=None, sender=None):
-        # Pakai implementasi _format_quote yang sudah ada di repo kamu
         ...
 
     async def create_quotly(
@@ -78,17 +85,17 @@ class Quotly:
         _retried=False,
     ):
         if isinstance(event, list):
-            events = [m for m in event if m is not None]
+            msgs = [m for m in event if m is not None]
         else:
-            events = [event] if event is not None else []
+            msgs = [event] if event is not None else []
 
-        if not events:
+        if not msgs:
             raise ValueError("Tidak ada pesan untuk di-quote.")
 
         reply_msg = reply if reply else None
 
         messages = []
-        for message in events:
+        for message in msgs:
             formatted = None
             try:
                 formatted = await self._format_quote(
@@ -163,7 +170,7 @@ class Quotly:
         except ContentTypeError as er:
             if not _retried and target_url != self._API:
                 return await self.create_quotly(
-                    events,
+                    msgs,
                     url=self._API,
                     reply=reply_msg,
                     bg=bg_color,
@@ -188,33 +195,37 @@ quotly = Quotly()
 
 
 def format_message_text(uptime, branch_info):
-    return f"<blockquote><b>✰ xᴛᴇᴀᴍ ᴜʀʙᴏᴛ ɪꜱ ᴀʟɪᴠᴇ ✰</b></blockquote>\n" \
-                       f"✵ Owner : <a href='https://t.me/{OWNER_USERNAME}'>{OWNER_NAME}</a>\n" \
-                       f"✵ Userbot : {ultroid_version}\n" \
-                       f"✵ Telegram : {lver}\n" \
-                       f"✵ Library : {__version__}\n" \
-                       f"✵ Uptime : {uptime}\n" \
-                       f"✵ Kurigram :  {pver}\n" \
-                       f"✵ Python : {pyver()}\n" \
-                       f"✵ Branch : {branch_info}\n" \
-                       f"<blockquote>✵ <a href='https://t.me/xteam_cloner'>xᴛᴇᴀᴍ ᴄʟᴏɴᴇʀ</a> ✵</blockquote>\n"
-    
+    return (
+        f"<blockquote><b>✰ xᴛᴇᴀᴍ ᴜʀʙᴏᴛ ɪꜱ ᴀʟɪᴠᴇ ✰</b></blockquote>\n"
+        f"✵ Owner : <a href='https://t.me/{OWNER_USERNAME}'>{OWNER_NAME}</a>\n"
+        f"✵ Userbot : {ultroid_version}\n"
+        f"✵ Telegram : {lver}\n"
+        f"✵ Library : {__version__}\n"
+        f"✵ Uptime : {uptime}\n"
+        f"✵ Kurigram :  {pver}\n"
+        f"✵ Python : {pyver()}\n"
+        f"✵ Branch : {branch_info}\n"
+        f"<blockquote>✵ <a href='https://t.me/xteam_cloner'>xᴛᴇᴀᴍ ᴄʟᴏɴᴇʀ</a> ✵</blockquote>\n"
+    )
+
 
 def inline_pic():
     INLINE_PIC = udB.get_key("INLINE_PIC")
     if INLINE_PIC is None:
         INLINE_PIC = choice(ULTROID_IMAGES)
-    elif INLINE_PIC == False:
+    elif INLINE_PIC is False:
         INLINE_PIC = None
     return INLINE_PIC
+
 
 def ping_pic():
     PING_PIC = udB.get_key("PING_PIC")
     if PING_PIC is None:
         PING_PIC = choice(ULTROID_IMAGES)
-    elif PING_PIC == False:
+    elif PING_PIC is False:
         PING_PIC = None
     return PING_PIC
+
 
 def get_readable_time(seconds: int) -> str:
     count = 0
@@ -250,17 +261,13 @@ N = 0
 cmd = ultroid_cmd
 STUFF = {}
 
-# Chats, which needs to be ignore for some cases
-# Considerably, there can be many
-# Feel Free to Add Any other...
-
 NOSPAM_CHAT = [
-    -1001361294038,  # UltroidSupportChat
-    -1001387666944,  # PyrogramChat
-    -1001109500936,  # TelethonChat
-    -1001050982793,  # Python
-    -1001256902287,  # DurovsChat
-    -1001473548283,  # SharingUserbot
+    -1001361294038,
+    -1001387666944,
+    -1001109500936,
+    -1001050982793,
+    -1001256902287,
+    -1001473548283,
     -1001599474353,
     -1001692751821,
     -1001473548283,
@@ -379,11 +386,6 @@ ATRA_COL = [
     "Moccasin",
     "PowderBlue",
 ]
-
-
-import asyncio
-from collections import deque
-from pytgcalls import PyTgCalls
 
 
 class _TelethonModuleClient:
