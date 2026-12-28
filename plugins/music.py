@@ -375,7 +375,7 @@ from pathlib import Path
 from telethon.tl.types import Message
 from pytgcalls.types import MediaStream
 from . import ultroid_cmd, eor as edit_or_reply, eod as edit_delete
-from ..fns.main_vc_helper import (
+from . import (
     _MAIN_CURRENT,
     _MAIN_VC,
     get_chat_lock,
