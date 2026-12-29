@@ -27,7 +27,7 @@ Copy these blue words on by on from here to use commands in you own vps.
 
 ✨ Clone the repository:
 ```console
-git clone https://codeberg.org/xteam-cloner/xteam-userbot
+git clone https://github.com/jicutedev/xteam-userbot
 ```
 
 ✨ Go to the cloned folder:
